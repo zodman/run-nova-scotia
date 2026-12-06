@@ -38,7 +38,7 @@ routerAdd("GET", "/api/events.ics", (e) => {
   const records = $app.findRecordsByFilter(
     "events",
     filter,
-    "iso_date,name",
+    "event_date,name",
     500,
     0,
     params
@@ -66,7 +66,8 @@ routerAdd("GET", "/api/events.ics", (e) => {
 
   for (let i = 0; i < records.length; i++) {
     const rec = records[i];
-    const isoDate = String(rec.get("iso_date") || "");
+    const rawEventDate = String(rec.get("event_date") || "").trim();
+    const isoDate = /^\d{4}-\d{2}-\d{2}/.test(rawEventDate) ? rawEventDate.slice(0, 10) : "";
     if (!isoDate) continue;
 
     const cleanDate = isoDate.replace(/-/g, "");
@@ -76,7 +77,7 @@ routerAdd("GET", "/api/events.ics", (e) => {
     const regUrl = String(rec.get("registration_url") || rec.get("website_url") || "https://runnovascotia.ca");
     const desc = String(rec.get("description") || "");
     const cat = String(rec.get("category") || "");
-    const source = String(rec.get("source") || "");
+    const source = String(rec.get("event_source") || "");
     const organizer = String(rec.get("organizer") || "");
     const distances = rec.get("distances");
 

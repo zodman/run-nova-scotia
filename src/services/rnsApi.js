@@ -53,51 +53,58 @@ function formatDisplayDate(isoDate) {
   });
 }
 
+function extractIsoDate(eventDate) {
+  if (!eventDate) return '';
+  const str = String(eventDate).trim();
+  const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : '';
+}
+
 function normalizeEvent(rec) {
-  const uploadedImage = rec.image ? getPbFileUrl(rec, rec.image, '800x520') : '';
+  const isoDate = extractIsoDate(rec.event_date || rec.iso_date);
+  const uploadedImage = rec.cover_image ? getPbFileUrl(rec, rec.cover_image, '800x520') : '';
   return {
     pbId: rec.id,
     id: rec.slug || rec.id,
     name: rec.name,
-    year: rec.year || Number((rec.iso_date || '2026').slice(0, 4)),
-    date: rec.display_date || formatDisplayDate(rec.iso_date),
-    isoDate: rec.iso_date,
+    year: rec.year || Number((isoDate || '2026').slice(0, 4)),
+    date: rec.custom_date_label || formatDisplayDate(isoDate),
+    isoDate,
     location: rec.location || 'Nova Scotia, Canada',
     region: rec.region || 'Province-wide',
     distances: Array.isArray(rec.distances) ? rec.distances : [],
     category: rec.category || 'NORMAL',
-    source: rec.source || 'Run Nova Scotia',
-    type: rec.type || '',
+    source: rec.event_source || 'Run Nova Scotia',
+    type: rec.series_type || '',
     organizer: rec.organizer || '',
     description: rec.description || '',
-    courseType: rec.course_type || '',
-    price: rec.price || '',
+    courseType: rec.course_surface || '',
+    price: rec.registration_price || '',
     registrationUrl: rec.registration_url || '',
     websiteUrl: rec.website_url || '',
     resultsUrl: rec.results_url || '',
-    mapsUrl: rec.maps_url || '',
-    badge: rec.badge || '',
-    elevation: rec.elevation || '',
+    mapsUrl: rec.google_maps_url || '',
+    badge: rec.highlight_badge || '',
+    elevation: rec.elevation_profile || '',
     driveTimeFromHalifax: rec.drive_time_from_halifax || '',
-    image: uploadedImage || rec.image_url || '',
-    isFeatured: Boolean(rec.is_featured),
+    image: uploadedImage || rec.cover_image_url || '',
+    isFeatured: Boolean(rec.featured_on_homepage),
   };
 }
 
 function normalizeRunClub(rec, idx) {
   return {
     pbId: rec.id,
-    id: rec.sort_order || idx + 1,
-    slug: rec.slug,
+    id: rec.display_order || idx + 1,
     name: rec.name,
     city: rec.city,
     region: rec.region,
     location: rec.location || '',
-    meets: rec.meets || '',
-    focus: rec.focus || '',
-    contact: rec.contact || '',
+    meets: rec.meeting_schedule || '',
+    focus: rec.club_description || '',
+    contact: rec.contact_label || '',
     website: rec.website || '',
-    linkType: rec.link_type || 'website',
+    linkType: rec.contact_link_type || 'website',
     tags: Array.isArray(rec.tags) ? rec.tags : [],
     logo: rec.logo ? getPbFileUrl(rec, rec.logo) : '',
   };
@@ -106,13 +113,13 @@ function normalizeRunClub(rec, idx) {
 function normalizeSponsor(rec) {
   return {
     pbId: rec.id,
-    id: rec.slug || rec.id,
+    id: rec.id,
     name: rec.name,
     tier: rec.tier || '',
     category: rec.category || '',
     location: rec.location || '',
-    logo: rec.logo ? getPbFileUrl(rec, rec.logo) : rec.remote_logo || '',
-    remoteLogo: rec.remote_logo || '',
+    logo: rec.logo ? getPbFileUrl(rec, rec.logo) : rec.fallback_logo_url || '',
+    remoteLogo: rec.fallback_logo_url || '',
     website: rec.website || '',
     description: rec.description || '',
   };
@@ -125,24 +132,24 @@ function normalizeBoardMember(rec) {
     role: rec.role,
     bio: rec.bio || '',
     email: rec.email || '',
-    image: rec.photo ? getPbFileUrl(rec, rec.photo, '400x400') : rec.photo_url || '',
+    image: rec.photo ? getPbFileUrl(rec, rec.photo, '400x400') : rec.fallback_photo_url || '',
   };
 }
 
 function normalizeMembershipPlan(rec) {
   return {
     pbId: rec.id,
-    id: rec.slug || rec.id,
+    id: rec.id,
     name: rec.name,
-    price: rec.price_display,
-    amount: rec.amount,
+    price: rec.display_price,
+    amount: rec.price_cad,
     currency: rec.currency || 'CAD',
     period: rec.period || '',
     badge: rec.badge || '',
-    isPopular: Boolean(rec.is_popular),
+    isPopular: Boolean(rec.highlight_as_popular),
     description: rec.description || '',
     features: Array.isArray(rec.features) ? rec.features : [],
-    ctaText: rec.cta_text || 'Join Now',
+    ctaText: rec.button_label || 'Join Now',
     racerosterUrl: rec.raceroster_url || DEFAULT_SITE_SETTINGS.racerosterMembershipUrl,
   };
 }
@@ -151,8 +158,8 @@ function normalizeMembershipBenefit(rec) {
   return {
     pbId: rec.id,
     title: rec.title,
-    desc: rec.desc,
-    icon: rec.icon || 'Award',
+    desc: rec.description,
+    icon: rec.icon_name || 'Award',
   };
 }
 
@@ -179,7 +186,7 @@ function normalizeSiteSettings(rec) {
 export async function fetchEvents() {
   if (!isPocketBaseEnabled()) return { data: fallbackEvents, source: 'static' };
   const records = await pb.collection('events').getFullList({
-    sort: 'iso_date,name',
+    sort: 'event_date,name',
     filter: 'status = "published"',
   });
   if (!records.length) return { data: fallbackEvents, source: 'static' };
@@ -196,9 +203,9 @@ export async function fetchCommunity() {
     };
   }
   const [clubRecs, boardRecs, lifeRecs] = await Promise.all([
-    pb.collection('run_clubs').getFullList({ sort: 'sort_order,name', filter: 'active = true' }),
-    pb.collection('board_members').getFullList({ sort: 'sort_order,name', filter: 'active = true' }),
-    pb.collection('life_members').getFullList({ sort: 'sort_order,name' }),
+    pb.collection('run_clubs').getFullList({ sort: 'display_order,name', filter: 'active = true' }),
+    pb.collection('board_members').getFullList({ sort: 'display_order,name', filter: 'active = true' }),
+    pb.collection('life_members').getFullList({ sort: 'display_order,name' }),
   ]);
 
   return {
@@ -212,7 +219,7 @@ export async function fetchCommunity() {
 export async function fetchSponsors() {
   if (!isPocketBaseEnabled()) return { data: fallbackSponsors, source: 'static' };
   const records = await pb.collection('sponsors').getFullList({
-    sort: 'sort_order,name',
+    sort: 'display_order,name',
     filter: 'active = true',
   });
   if (!records.length) return { data: fallbackSponsors, source: 'static' };
@@ -228,8 +235,8 @@ export async function fetchMembership() {
     };
   }
   const [planRecs, benefitRecs] = await Promise.all([
-    pb.collection('membership_plans').getFullList({ sort: 'sort_order,amount', filter: 'active = true' }),
-    pb.collection('membership_benefits').getFullList({ sort: 'sort_order,title' }),
+    pb.collection('membership_plans').getFullList({ sort: 'display_order,price_cad', filter: 'active = true' }),
+    pb.collection('membership_benefits').getFullList({ sort: 'display_order,title' }),
   ]);
 
   return {

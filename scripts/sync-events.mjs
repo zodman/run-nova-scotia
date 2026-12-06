@@ -28,6 +28,7 @@ import {
   parseRoute541Html,
   parseIsoDate,
   buildDraftEventPayload,
+  shouldSkipPartnerEvent,
 } from './sync-utils.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -160,7 +161,7 @@ async function run() {
     pb = new PocketBase(pbUrl);
     pb.autoCancellation(false);
     await pb.collection('_superusers').authWithPassword(email, password);
-    existingEvents = await pb.collection('events').getFullList({ sort: 'iso_date' });
+    existingEvents = await pb.collection('events').getFullList({ sort: 'event_date' });
     console.log(`📊 Loaded ${existingEvents.length} existing events from PocketBase (${pbUrl})\n`);
   } else {
     console.log(`📊 Auditing against ${existingEvents.length} local events in src/data/eventsData.js\n`);
@@ -174,7 +175,7 @@ async function run() {
     const newlyFound = [];
 
     for (const item of res.items) {
-      if (!item.name) continue;
+      if (shouldSkipPartnerEvent(item)) continue;
       if (matchExistingEvent(existingEvents, item)) continue;
 
       const draftPayload = buildDraftEventPayload(item);
@@ -185,7 +186,7 @@ async function run() {
           const created = await pb.collection('events').create(draftPayload);
           existingEvents.push(created);
           createdCount++;
-          console.log(`  ➕ [DRAFT] ${draftPayload.name} (${draftPayload.iso_date}) [${res.source}]`);
+          console.log(`  ➕ [DRAFT] ${draftPayload.name} (${draftPayload.event_date.slice(0, 10)}) [${res.source}]`);
         } catch (err) {
           console.error(`  ⚠️ Could not insert "${draftPayload.name}": ${err.message}`);
         }

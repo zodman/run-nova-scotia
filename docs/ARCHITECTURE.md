@@ -1,170 +1,147 @@
-# Run Nova Scotia — Technical Architecture & Data Schemas
+# Run Nova Scotia — Technical Architecture
 
-This document covers the internal structure, component hierarchy, data schemas, and state management of the application.
+How the frontend components, PocketBase backend, offline fallback layer, and utility helpers fit together.
 
 ---
 
 ## Table of Contents
 
-1. [Component Architecture](#1-component-architecture)
-2. [Data Schemas & Contracts](#2-data-schemas--contracts)
-   - [Events Data Schema (`eventsData.js`)](#events-data-schema)
-   - [Community & Clubs Schema (`communityData.js`)](#community--clubs-schema)
-   - [Board & Life Members Schema](#board--life-members-schema)
-3. [Date & Time Utility Functions](#3-date--time-utility-functions)
-4. [How to Add or Modify Data](#4-how-to-add-or-modify-data)
+1. [High-Level Data Flow](#1-high-level-data-flow)
+2. [Component Hierarchy](#2-component-hierarchy)
+3. [PocketBase Backend Layer](#3-pocketbase-backend-layer)
+4. [Frontend Data Shapes](#4-frontend-data-shapes)
+5. [Date & UTM Helpers](#5-date--utm-helpers)
+6. [How to Add or Update Content](#6-how-to-add-or-update-content)
 
 ---
 
-## 1. Component Architecture
+## 1. High-Level Data Flow
 
-The frontend follows a component-driven React architecture located in `src/components/`:
+The React app loads dynamic data once through **`RnsDataProvider`** (`src/context/RnsDataContext.jsx`) and shares it with components via five focused hooks:
 
-```
-App.jsx (Root Component, Theme State, Active Modal State)
-├── Navbar.jsx (Navigation, Amazon Mega Menu, Theme Toggle, Mobile Drawer)
-├── HeroBanner.jsx (Hero Header, Statistics, Featured Signature Event)
-├── EventExplorer.jsx (Calendar, Filters, 12-Item Pagination, Search)
-├── PerformanceSeries.jsx (Championship Spotlight, Rules, Cash Prizes)
-├── CommunitySection.jsx (27 Clubs, 6-Item Pagination, Board & Life Members)
-├── MembershipSection.jsx (Benefits, Pricing Tiers, Join Callout)
-├── EventModal.jsx (Detailed Race Packet Modal with Google Maps Link)
-└── Footer.jsx (Sitemap, Sponsors, Association Information)
-```
+- `useEvents()` — races & partner events
+- `useCommunity()` — run clubs, management board, and life members
+- `useSponsors()` — official sponsors
+- `useMembership()` — membership plans, benefits, and Race Roster URL
+- `useSiteSettings()` — ticker announcements, stat counters, registrar info, and pinned Hero race
 
-### Component Details
-
-| Component | Path | Responsibility | Primary Props / Handlers |
-| :--- | :--- | :--- | :--- |
-| `Navbar` | `src/components/Navbar.jsx` | Header, Amazon aiming algorithm, theme switch | `onSelectCategory`, `onJoinClick` |
-| `HeroBanner` | `src/components/HeroBanner.jsx` | Hero photography, featured race card, stats | `onSelectEvent`, `onJoinClick` |
-| `EventExplorer` | `src/components/EventExplorer.jsx` | 29-race calendar, 12-item pagination, multi-filter | `onSelectEvent`, `selectedCategory` |
-| `PerformanceSeries` | `src/components/PerformanceSeries.jsx`| Scoring rules, prize purse, qualifying race list | `onSelectCategory` |
-| `CommunitySection` | `src/components/CommunitySection.jsx`| 27 running clubs, 6-item pagination, Board, Life | *(Internal Tab & Pagination State)* |
-| `MembershipSection` | `src/components/MembershipSection.jsx`| Membership tiers, perks, registration button | `onJoinClick` |
-| `EventModal` | `src/components/EventModal.jsx` | Technical race packet, route deep link, timing | `event`, `isOpen`, `onClose` |
-| `Footer` | `src/components/Footer.jsx` | Navigation links, sponsors, copyright, disclaimer | — |
+Each loader calls `src/services/rnsApi.js` (backed by the PocketBase client in `src/lib/pocketbase.js`). If PocketBase is offline or `VITE_USE_POCKETBASE=false`, `rnsApi.js` automatically falls back to the bundled files in `src/data/` so the site never breaks.
 
 ---
 
-## 2. Data Schemas & Contracts
+## 2. Component Hierarchy
 
-### Events Data Schema (`src/data/eventsData.js`)
+```text
+App.jsx (RnsDataProvider, Theme State, Modal State)
+├── Navbar.jsx                  # Mega menu (Amazon aiming), scroll hysteresis, theme toggle
+├── HeroBanner.jsx              # Action video + next/featured race countdown card
+├── TickerMarquee.jsx           # Scrolling highlight banner (from site_settings)
+├── StatsSection.jsx            # 4 association impact cards (from site_settings)
+├── AboutSection.jsx            # Mission & 40+ year history
+├── SeriesTabs.jsx              # Road Race, Performance, Youth & Scoring tabs
+├── EventExplorer.jsx           # 69-race filterable calendar + SubscribeCalendarModal
+├── MembershipPricing.jsx       # 7-tier carousel, tech shirt spotlight & benefits
+├── CommunitySection.jsx [Lazy] # 28 run clubs (paginated), Management Board, Life Members
+├── SponsorsMarquee.jsx  [Lazy] # Official partners & sponsors grid
+├── CtaBanner.jsx               # Bottom membership call-to-action
+├── Footer.jsx                  # Quick links, newsletter form, society info
+├── EventModal.jsx       [Lazy] # Race details, Maps link & AddToCalendarButton
+└── MembershipModal.jsx  [Lazy] # Race Roster & e-Transfer registration details
+```
 
-Each event in the `eventsData` array adheres to this schema:
+> **Performance Note:** Below-the-fold sections (`CommunitySection`, `SponsorsMarquee`) and modals (`EventModal`, `MembershipModal`) use `React.lazy()` + `<Suspense>` to keep the initial JavaScript bundle small.
 
-```typescript
+---
+
+## 3. PocketBase Backend Layer
+
+All backend code lives in `pocketbase/`:
+
+- **Migrations (`pb_migrations/`):** Versioned JavaScript migrations (`01` through `06`) defining all 9 collections plus the one-time legacy Run NS event import. See **[PocketBase Collections Reference](./POCKETBASE_COLLECTIONS.md)**.
+- **Server Hooks (`pb_hooks/`):**
+  - `auto_slug.pb.js` — auto-fills `year` and unique kebab-case `slug` when an event is saved.
+  - `calendar_feed.pb.js` — serves live RFC-5545 `GET /api/events.ics` directly from SQLite with `ETag` caching.
+  - `sync_cron.pb.js` — daily 06:00 AST sync of Atlantic Chip, Route 541, and Race Roster (inserts new races as `draft` and logs runs in `sync_logs`).
+- **Local Uploads (`public/uploads/`):** `pocketbase/pb_data/storage` is symlinked to `public/uploads/` (`~/public_html/uploads/` on cPanel) so all uploaded media lives inside your standard web folder.
+
+---
+
+## 4. Frontend Data Shapes
+
+`src/services/rnsApi.js` normalizes PocketBase's `snake_case` fields into the exact `camelCase` objects that components expect:
+
+### Event (`events` collection / `src/data/eventsData.js`)
+
+```ts
 interface EventItem {
-  id: number;                     // Unique numeric identifier (1, 2, 3...)
-  name: string;                   // Full race name (e.g. "Sole Sisters Women's Half & 5K")
-  date: string;                   // Human-readable date (e.g. "October 3, 2026")
-  isoDate: string;                // ISO 8601 string for sorting (e.g. "2026-10-03T09:00:00")
-  year: number;                   // Season year: 2026 or 2027
-  location: string;               // Venue and city (e.g. "Dartmouth Crossing, Dartmouth")
-  region: string;                 // 'Halifax Metro' | 'South Shore' | 'Annapolis Valley' | 'Cape Breton' | 'Northern NS'
-  distances: string[];            // Available distances (e.g. ["5K", "Half Marathon"])
-  category: string;               // 'NORMAL' | 'PERFORMANCE' | 'EXTRA'
-  elevation: string;              // Course profile (e.g. "Rolling Hills (+85m)")
-  driveTimeFromHalifax: string;   // Driving time from metro (e.g. "15 min", "1 hr 45 min")
-  mapsUrl: string;                // Direct Google Maps routing deep link
-  description: string;            // 2-3 sentence race description
-  organizer: string;              // Host club or organizing committee
-  registrationUrl: string;        // Registration link (e.g. Race Roster, Atlantic Chip)
-  resultsUrl: string;             // Results URL (e.g. Atlantic Chip)
-  isBostonQualifier: boolean;     // Course certified as a Boston Marathon qualifier
-  image: string;                  // High-resolution photography URL
+  id: string;                   // Kebab-case slug (e.g. "beehive-fives-2026")
+  name: string;                 // Official race title
+  year: number;                 // Season year (2026, 2027)
+  date: string;                 // Formatted display date (e.g. "Saturday, April 18, 2026")
+  isoDate: string;              // "YYYY-MM-DD" for sorting & countdowns
+  location: string;             // Venue and town (e.g. "Port Williams, NS")
+  region: string;               // NS region filter value
+  distances: string[];          // e.g. ["5K", "10K", "Half Marathon"]
+  category: "PERFORMANCE" | "NORMAL" | "EXTRA";
+  source: "Run Nova Scotia" | "Atlantic Chip" | "Route 541" | "Race Roster" | "Manual";
+  type: string;                 // Series label
+  organizer: string;            // Host club or organizer
+  description: string;          // Race summary
+  courseType: string;           // Course surface & layout
+  elevation: string;            // Terrain profile
+  price: string;                // Entry fee summary
+  registrationUrl: string;      // Direct registration link
+  websiteUrl: string;           // Official race page
+  resultsUrl: string;           // Official timing/results link
+  badge: string;                // Optional highlight badge
+  image: string;                // Uploaded photo or fallback URL
+  driveTimeFromHalifax: string; // Estimated drive time from metro
+  mapsUrl: string;              // Google Maps link
 }
 ```
 
-### Community & Clubs Schema (`src/data/communityData.js`)
+### Run Club (`run_clubs` collection / `src/data/communityData.js`)
 
-Each running club in the `runClubsData` array adheres to this schema:
-
-```typescript
-interface ClubItem {
-  id: number;                     // Unique identifier (1 to 27)
-  name: string;                   // Official club name
-  city: string;                   // City or town (e.g. "Halifax", "Sydney", "Lunenburg")
-  region: string;                 // 'Halifax Metro' | 'Cape Breton' | 'Annapolis Valley' | 'South Shore' | 'Northern NS' | 'Province-wide'
-  location: string;               // Meeting spot (e.g. "Sullivan's Pond gazebo")
-  meets: string;                  // Weekly schedule (e.g. "Tuesdays 6:00 PM")
-  focus: string;                  // Club description and focus
-  contact: string;                // Display contact text (e.g. "hfxroadhammers.com")
-  website: string;                // Destination URL or contact URI (e.g. mailto:, tel:)
-  linkType: string;               // 'website' | 'facebook' | 'instagram' | 'whatsapp' | 'email' | 'phone'
-  tags: string[];                 // Hashtags (e.g. ["Track", "Marathon", "Competitive"])
+```ts
+interface RunClub {
+  id: string | number;
+  name: string;
+  city: string;
+  region: string;               // Matches regional filter tabs
+  location: string;             // Meetup spot
+  meets: string;                // Weekly schedule
+  focus: string;                // Club description & vibe
+  contact: string;              // Button label
+  website: string;              // URL, mailto:, or tel:
+  linkType: "website" | "instagram" | "facebook" | "whatsapp" | "email" | "phone";
+  tags: string[];
+  logo: string;                 // Uploaded file or ./images/clubs/* fallback
 }
-```
-
-### Board & Life Members Schema
-
-```typescript
-interface BoardMember {
-  role: string;                   // Executive role (President, VP, Treasurer, etc.)
-  name: string;                   // Full name
-  bio: string;                    // Brief background
-  image: string;                  // Portrait photo URL
-}
-
-type LifeMember = string;         // Full name string of inductee
 ```
 
 ---
 
-## 3. Date & Time Utility Functions
+## 5. Date & UTM Helpers
 
-Located in `src/data/eventsData.js`:
+Exported from `src/data/eventsData.js` and reused across `HeroBanner`, `EventExplorer`, and `EventModal`:
 
-```javascript
-// 1. Check if an event date is upcoming or completed
-export const isEventPending = (isoDate) => {
-  return new Date(isoDate) >= new Date();
-};
-
-// 2. Compute absolute day difference
-export const getEventDaysDelta = (isoDate) => {
-  const diffMs = new Date(isoDate) - new Date();
-  return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-};
-
-// 3. Conversational timing string
-export const getEventRelativeTime = (isoDate) => {
-  const days = getEventDaysDelta(isoDate);
-  if (days <= 0) return 'Today!';
-  if (days === 1) return 'Tomorrow';
-  if (days < 7) return `In ${days} days`;
-  if (days < 30) {
-    const weeks = Math.round(days / 7);
-    return `In ${weeks} ${weeks === 1 ? 'week' : 'weeks'} (${days} days)`;
-  }
-  const months = Math.round(days / 30);
-  return `In ${months} ${months === 1 ? 'month' : 'months'} (${days} days)`;
-};
-
-// 4. Compact badge label
-export const getEventRelativeTimeCompact = (isoDate) => {
-  const days = getEventDaysDelta(isoDate);
-  if (days <= 0) return 'Today';
-  if (days === 1) return 'Tomorrow';
-  if (days < 7) return `In ${days}d`;
-  if (days < 30) return `In ${Math.round(days / 7)}w`;
-  return `In ${Math.round(days / 30)}mo`;
-};
-```
+| Helper | What It Returns |
+| :--- | :--- |
+| `isEventPending(isoDate)` | `true` if the event is today or in the future. |
+| `getEventDaysDelta(isoDate)` | Signed integer count of days until (or since) the race. |
+| `getEventRelativeTime(isoDate)` | Friendly phrase like `"Tomorrow"`, `"In 2 weeks (14 days)"`, or `"In 2 months (61 days)"`. |
+| `getEventRelativeTimeCompact(isoDate)` | Short badge text like `"Today"`, `"In 5d"`, `"In 3w"`, or `"Past Event"`. |
+| `addUtmParams(url, campaign)` | Appends Run Nova Scotia UTM referral query parameters safely. |
 
 ---
 
-## 4. How to Add or Modify Data
+## 6. How to Add or Update Content
 
-### Adding an Event:
-1. Open `src/data/eventsData.js`.
-2. Add a new entry to `eventsData` conforming to `EventItem`.
-3. Set `isoDate` in `YYYY-MM-DDTHH:MM:SS` format.
-4. Set `category` to `'NORMAL'`, `'PERFORMANCE'`, or `'EXTRA'`.
-5. Changes hot-reload immediately in the local development server.
+### Production / Local with PocketBase *(Recommended)*
+1. Open PocketBase Admin at `/_/` (`http://127.0.0.1:8090/_/` locally).
+2. Add or edit records in `events`, `run_clubs`, `sponsors`, `board_members`, `life_members`, `membership_plans`, or `site_settings`.
+3. Changes appear immediately on the site and in `/api/events.ics`—no rebuild required.
 
-### Adding a Run Club:
-1. Open `src/data/communityData.js`.
-2. Add a new entry to `runClubsData` conforming to `ClubItem`.
-3. Choose a valid `region` and `linkType`.
-4. The club directory, regional counts, and pagination update automatically.
+### Static Fallback Updates *(For Offline / GitHub Pages Previews)*
+1. Edit the corresponding fallback file in `src/data/` (`eventsData.js`, `communityData.js`, `sponsorsData.js`, or `membership.json`).
+2. Run `npm test` and `npm run build` to verify tests and regenerate `public/events.ics`.

@@ -5,6 +5,7 @@ import {
   matchExistingEvent,
   parseRoute541Html,
   buildDraftEventPayload,
+  shouldSkipPartnerEvent,
   EXTERNAL_SYNC_SOURCES,
 } from '../scripts/sync-utils.mjs';
 
@@ -55,6 +56,33 @@ describe('sync-utils (TDD for external partner-only sync & deduplication)', () =
     ).toBeNull();
   });
 
+  it('does not collapse two distinct events in the same series on different dates', () => {
+    const existing = [
+      {
+        slug: 'hyrox-atlantic-series-blended-athletics-2027',
+        name: 'HYROX Atlantic Series - Blended Athletics',
+        event_date: '2027-06-13 12:00:00.000Z',
+        registration_url: 'https://blendedathletics.com/hyrox-atlantic-series/',
+      },
+    ];
+
+    expect(
+      matchExistingEvent(existing, {
+        name: 'HYROX Atlantic Series - 902 Athletics',
+        isoDate: '2027-07-17',
+        url: 'https://competitioncorner.net/events/21041/details',
+      })
+    ).toBeNull();
+
+    expect(
+      matchExistingEvent(existing, {
+        name: 'HYROX Atlantic Series - Championships - 2027',
+        isoDate: '2027-09-19',
+        url: 'https://blendedathletics.com/hyrox-atlantic-series/',
+      })
+    ).toBeNull();
+  });
+
   it('parses Route 541 HTML table rows cleanly', () => {
     const html = `
       <table>
@@ -89,10 +117,35 @@ describe('sync-utils (TDD for external partner-only sync & deduplication)', () =
     });
 
     expect(payload.status).toBe('draft');
-    expect(payload.source).toBe('Atlantic Chip');
+    expect(payload.event_source).toBe('Atlantic Chip');
     expect(payload.region).toBe('Cape Breton');
     expect(payload.year).toBe(2026);
+    expect(payload.event_date).toBe('2026-09-12 12:00:00.000Z');
     expect(payload.slug).toBe('sydney-harbour-10k-2026');
-    expect(payload.external_uid).toContain('atlantic-chip:');
+    expect(payload.sync_source_id).toContain('atlantic-chip:');
+    expect(payload.distances).toContain('10K');
+    expect(payload.drive_time_from_halifax).toContain('hr');
+    expect(payload.results_url).toContain('atlanticchip.ca');
+    expect(payload.description.length).toBeGreaterThan(10);
+    expect(payload.cover_image_url).toMatch(/^https?:\/\//);
+  });
+
+  it('skips non-race membership listings and out-of-province NB/PEI/US events', () => {
+    // Memberships
+    expect(shouldSkipPartnerEvent({ name: '2027 Run NS Annual Membership', location: 'Halifax, NS' })).toBe(true);
+    expect(shouldSkipPartnerEvent({ name: 'MAHDS Memberships for 2026-2027', location: 'Dartmouth, NS' })).toBe(true);
+
+    // Out-of-province (NB, PEI, US)
+    expect(shouldSkipPartnerEvent({ name: 'Port City Beer Run 2027', location: 'Saint John' })).toBe(true);
+    expect(shouldSkipPartnerEvent({ name: 'Cavendish Race Weekend', location: 'Cavendish' })).toBe(true);
+    expect(shouldSkipPartnerEvent({ name: 'HYROX Atlantic Series - CrossFit 782 Fitness', location: 'Charlottetown' })).toBe(true);
+    expect(shouldSkipPartnerEvent({ name: 'La Course des Pinces / Claw Run', location: 'Shediac' })).toBe(true);
+    expect(shouldSkipPartnerEvent({ name: '5/10 K Coeurs Chauds', location: 'Memramcook' })).toBe(true);
+    expect(shouldSkipPartnerEvent({ name: 'Fredericton Marathon', location: 'Fredericton, NB' })).toBe(true);
+
+    // Genuine Nova Scotia events pass through
+    expect(shouldSkipPartnerEvent({ name: 'Burnside Brew Run: Stocking Edition', location: 'Dartmouth, NS' })).toBe(false);
+    expect(shouldSkipPartnerEvent({ name: 'Miss Miles 2027 (Johnny Miles Running Event)', location: 'New Glasgow' })).toBe(false);
+    expect(shouldSkipPartnerEvent({ name: 'HYROX Atlantic Series - 902 Athletics', location: 'Bridgewater' })).toBe(false);
   });
 });

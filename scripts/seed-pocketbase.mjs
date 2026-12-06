@@ -142,27 +142,27 @@ async function run() {
       slug: e.id,
       name: e.name,
       year: e.year || Number((e.isoDate || '2026').slice(0, 4)),
-      iso_date: e.isoDate,
-      display_date: e.date || '',
+      event_date: `${e.isoDate} 12:00:00.000Z`,
+      custom_date_label: e.date || '',
       location: e.location || 'Nova Scotia, Canada',
       region: e.region || 'Province-wide',
       distances: e.distances || [],
       category: e.category || 'NORMAL',
-      source: e.source || 'Run Nova Scotia',
-      type: e.type || '',
+      event_source: e.source || 'Run Nova Scotia',
+      series_type: e.type || '',
       organizer: e.organizer || '',
       description: e.description || '',
-      course_type: e.courseType || '',
-      price: e.price || '',
+      course_surface: e.courseType || '',
+      registration_price: e.price || '',
       registration_url: e.registrationUrl || '',
       website_url: e.websiteUrl || '',
       results_url: e.resultsUrl || '',
-      maps_url: e.mapsUrl || '',
-      badge: e.badge || '',
-      elevation: e.elevation || '',
+      google_maps_url: e.mapsUrl || '',
+      highlight_badge: e.badge || '',
+      elevation_profile: e.elevation || '',
       drive_time_from_halifax: e.driveTimeFromHalifax || '',
-      image_url: e.image || '',
-      is_featured: false,
+      cover_image_url: e.image || '',
+      featured_on_homepage: false,
       status: 'published',
     });
     if (res === 'created') evCreated++;
@@ -174,26 +174,24 @@ async function run() {
   let clubCreated = 0, clubUpdated = 0;
   for (let i = 0; i < runClubsData.length; i++) {
     const c = runClubsData[i];
-    const slug = slugify(c.name);
     const logoPath = resolvePublicFile(c.logo);
     const res = await upsertByKey(
       pb,
       'run_clubs',
-      'slug',
-      slug,
+      'name',
+      c.name,
       {
-        slug,
         name: c.name,
         city: c.city,
         region: c.region,
         location: c.location || '',
-        meets: c.meets || '',
-        focus: c.focus || '',
-        contact: c.contact || '',
+        meeting_schedule: c.meets || '',
+        club_description: c.focus || '',
+        contact_label: c.contact || '',
         website: c.website || '',
-        link_type: c.linkType || 'website',
+        contact_link_type: c.linkType || 'website',
         tags: c.tags || [],
-        sort_order: i + 1,
+        display_order: i + 1,
         active: true,
       },
       { fileField: 'logo', filePath: logoPath }
@@ -207,23 +205,21 @@ async function run() {
   let spCreated = 0, spUpdated = 0;
   for (let i = 0; i < sponsorsData.length; i++) {
     const s = sponsorsData[i];
-    const slug = s.id || slugify(s.name);
     const logoPath = resolvePublicFile(s.logo);
     const res = await upsertByKey(
       pb,
       'sponsors',
-      'slug',
-      slug,
+      'name',
+      s.name,
       {
-        slug,
         name: s.name,
         tier: s.tier || '',
         category: s.category || '',
         location: s.location || '',
-        remote_logo: s.remoteLogo || '',
+        fallback_logo_url: s.remoteLogo || '',
         website: s.website || '',
         description: s.description || '',
-        sort_order: i + 1,
+        display_order: i + 1,
         active: true,
       },
       { fileField: 'logo', filePath: logoPath }
@@ -237,14 +233,12 @@ async function run() {
   let bmCreated = 0, bmUpdated = 0;
   for (let i = 0; i < boardMembersData.length; i++) {
     const b = boardMembersData[i];
-    const slug = slugify(b.name);
-    const res = await upsertByKey(pb, 'board_members', 'slug', slug, {
-      slug,
+    const res = await upsertByKey(pb, 'board_members', 'name', b.name, {
       name: b.name,
       role: b.role,
       bio: b.bio || '',
-      photo_url: b.image || '',
-      sort_order: i + 1,
+      fallback_photo_url: b.image || '',
+      display_order: i + 1,
       active: true,
     });
     if (res === 'created') bmCreated++;
@@ -256,11 +250,9 @@ async function run() {
   let lmCreated = 0, lmUpdated = 0;
   for (let i = 0; i < lifeMembers.length; i++) {
     const name = lifeMembers[i];
-    const slug = slugify(name);
-    const res = await upsertByKey(pb, 'life_members', 'slug', slug, {
-      slug,
+    const res = await upsertByKey(pb, 'life_members', 'name', name, {
       name,
-      sort_order: i + 1,
+      display_order: i + 1,
     });
     if (res === 'created') lmCreated++;
     else lmUpdated++;
@@ -273,20 +265,19 @@ async function run() {
   let mpCreated = 0, mpUpdated = 0;
   for (let i = 0; i < membershipJson.membershipPlans.length; i++) {
     const p = membershipJson.membershipPlans[i];
-    const res = await upsertByKey(pb, 'membership_plans', 'slug', p.id, {
-      slug: p.id,
+    const res = await upsertByKey(pb, 'membership_plans', 'name', p.name, {
       name: p.name,
-      price_display: p.price,
-      amount: p.amount,
+      display_price: p.price,
+      price_cad: p.amount,
       currency: p.currency || 'CAD',
       period: p.period || '',
       badge: p.badge || '',
-      is_popular: Boolean(p.isPopular),
+      highlight_as_popular: Boolean(p.isPopular),
       description: p.description || '',
       features: p.features || [],
-      cta_text: p.ctaText || 'Join Now',
+      button_label: p.ctaText || 'Join Now',
       raceroster_url: defaultRaceRosterUrl,
-      sort_order: i + 1,
+      display_order: i + 1,
       active: true,
     });
     if (res === 'created') mpCreated++;
@@ -298,13 +289,11 @@ async function run() {
   let mbCreated = 0, mbUpdated = 0;
   for (let i = 0; i < membershipJson.membershipBenefitsList.length; i++) {
     const b = membershipJson.membershipBenefitsList[i];
-    const slug = slugify(b.title);
-    const res = await upsertByKey(pb, 'membership_benefits', 'slug', slug, {
-      slug,
+    const res = await upsertByKey(pb, 'membership_benefits', 'title', b.title, {
       title: b.title,
-      desc: b.desc,
-      icon: b.icon || 'Award',
-      sort_order: i + 1,
+      description: b.desc,
+      icon_name: b.icon || 'Award',
+      display_order: i + 1,
     });
     if (res === 'created') mbCreated++;
     else mbUpdated++;

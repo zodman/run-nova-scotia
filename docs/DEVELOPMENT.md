@@ -1,136 +1,110 @@
 # Run Nova Scotia — Local Development Guide
 
-This guide provides instructions for setting up, running, and modifying the Run Nova Scotia web application locally.
+Everything you need to run, test, and edit the Run Nova Scotia app on your own machine.
 
 ---
 
 ## Table of Contents
 
-1. [System Prerequisites](#1-system-prerequisites)
-2. [Getting Started](#2-getting-started)
-3. [NPM Scripts Reference](#3-npm-scripts-reference)
-4. [Vite Configuration](#4-vite-configuration)
-5. [Tailwind CSS & Styling Standards](#5-tailwind-css--styling-standards)
-6. [Best Practices for Contributing](#6-best-practices-for-contributing)
+1. [Prerequisites](#1-prerequisites)
+2. [Quick Setup](#2-quick-setup)
+3. [NPM Scripts](#3-npm-scripts)
+4. [Vite & Tailwind Setup](#4-vite--tailwind-setup)
+5. [Contributing Guidelines](#5-contributing-guidelines)
 
 ---
 
-## 1. System Prerequisites
+## 1. Prerequisites
 
-Before running the application, make sure your development environment has:
-- **Node.js**: `v18.0.0` or higher (`v20+ LTS` recommended). Check version:
-  ```bash
-  node -v
-  ```
-- **npm**: `v9.0.0` or higher. Check version:
-  ```bash
-  npm -v
-  ```
-- **Git**: Installed and accessible in your shell. Check version:
-  ```bash
-  git --version
-  ```
+Make sure you have:
+
+- **Node.js** `v18+` (`v20 LTS` recommended) — check with `node -v`
+- **npm** `v9+` — check with `npm -v`
+- **Git** — check with `git --version`
+
+> **Windows PowerShell Note:** Never chain commands with `&&` in Windows PowerShell 5.1. Use `;` or run commands one line at a time.
 
 ---
 
-## 2. Getting Started
+## 2. Quick Setup
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/zodman/run-nova-scotia.git
-   cd run-nova-scotia
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Start the local development server:**
-   ```bash
-   npm run dev
-   ```
-   Open your browser and navigate to:
-   ```
-   http://localhost:3000/
-   ```
-
----
-
-## 3. NPM Scripts Reference
-
-All project commands are defined in `package.json`:
-
-| Script | Command | Purpose |
-| :--- | :--- | :--- |
-| `npm run dev` | `vite` | Starts the local dev server on port `3000` with instant HMR. |
-| `npm run build` | `vite build` | Compiles the production bundle to `dist/` with relative asset paths. |
-| `npm run preview` | `vite preview` | Locally serves the compiled `dist/` bundle on port `4173` to test production output. |
-
----
-
-## 4. Vite Configuration (`vite.config.js`)
-
-The project uses Vite 6 configured for zero-configuration deployments:
-
-```javascript
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-
-export default defineConfig({
-  plugins: [react()],
-  base: './', // CRITICAL: Emits relative asset paths for cPanel and GitHub Pages
-  optimizeDeps: {
-    include: [
-      'react', 
-      'react-dom', 
-      'react-dom/client', 
-      'lucide-react', 
-      'react/jsx-dev-runtime'
-    ],
-  },
-  server: {
-    port: 3000,
-    host: true,
-    open: false
-  }
-});
+### Step 1: Clone & Install
+```powershell
+git clone https://github.com/zodman/run-nova-scotia.git
+cd run-nova-scotia
+npm install
 ```
 
-### Why `base: './'` is Critical
-Setting `base: './'` ensures all bundle links in `index.html` look like `./assets/index-[hash].js` rather than absolute paths `/assets/index-[hash].js`. This allows the application to be deployed to:
-- A root domain (`https://yourdomain.com/`)
-- A subfolder on cPanel (`https://yourdomain.com/run-ns/`)
-- GitHub Pages project sites (`https://username.github.io/run-nova-scotia/`)
-All without changing a single line of code!
+### Step 2: Set Up Local PocketBase *(Optional)*
+You can run Vite by itself (it falls back to static data), or enable local PocketBase for full admin & API testing:
+
+1. Download the PocketBase binary into `pocketbase/pocketbase.exe` (Windows) or `pocketbase/pocketbase` (macOS/Linux).
+2. Link PocketBase's storage folder to `public/uploads/` so uploaded logos stay in `public/uploads/`:
+   ```powershell
+   # Windows PowerShell (no admin privileges required)
+   cmd /c mklink /J pocketbase\pb_data\storage public\uploads
+   ```
+3. Copy `.env.example` to `.env.local`, run migrations, create a local admin, and seed data:
+   ```powershell
+   npm run pb:migrate
+   .\pocketbase\pocketbase.exe superuser upsert admin@admin.com adminadmin --dir=pocketbase\pb_data
+   npm run pb:seed
+   ```
+
+### Step 3: Start Developing
+```powershell
+# Recommended: start PocketBase (8090) and Vite (3000) together
+npm run dev:all
+
+# Or start Vite alone (uses bundled static fallback data)
+npm run dev
+```
+
+- **Website:** `http://localhost:3000/`
+- **PocketBase Admin:** `http://127.0.0.1:8090/_/` (also proxied at `http://localhost:3000/_/`)
 
 ---
 
-## 5. Tailwind CSS & Styling Standards
+## 3. NPM Scripts
 
-The project uses Tailwind CSS 3.4 configured in `tailwind.config.js`:
-
-### Custom Color Palette
-- **`volt` (Sunbeam Yellow)**: `#FEF000` — Signature high-energy brand accent.
-- **`ocean` (Ocean Blue)**: `#0ea5e9` / `#0284c7` — Coastal Atlantic Nova Scotia accent.
-- **`dark-950`**: `#040b17` — Deepest canvas background.
-- **`dark-850`**: `#0b1627` — Elevated card and navbar background.
-- **`dark-750`**: `#132238` — Card borders and subtle separators.
-
-### Custom Fonts
-- **`font-athletic`**: Montserrat, bold condensed tracking for headings, tags, and badges.
-- **`font-sans`**: Open Sans, clean legibility for descriptions and prose.
-- **`font-mono`**: Monospace styling for dates, drive times, and chip timing figures.
+| Command | What It Does |
+| :--- | :--- |
+| `npm run dev:all` | Runs PocketBase and Vite together in one terminal with prefixed logs. |
+| `npm run dev` | Starts Vite on port `3000` with HMR and `/api` + `/_` proxy to PocketBase. |
+| `npm test` | Runs all Vitest unit tests once. |
+| `npm run test:watch` | Runs Vitest in live watch mode for Red → Green → Refactor TDD. |
+| `npm run pb:serve` | Starts PocketBase alone on `http://127.0.0.1:8090`. |
+| `npm run pb:migrate` | Applies schema & data migrations from `pocketbase/pb_migrations/`. |
+| `npm run pb:seed` | Idempotently seeds collections and uploads club/sponsor logos. |
+| `npm run build` | Builds static fallback `public/events.ics` and compiles production assets to `dist/`. |
+| `npm run build:calendar` | Regenerates static fallback `public/events.ics` only. |
+| `npm run sync:events` | Audits Atlantic Chip, Route 541, and Race Roster (add `--push-pb` to create drafts). |
+| `npm run preview` | Previews the built `dist/` folder locally on port `3000`. |
 
 ---
 
-## 6. Best Practices for Contributing
+## 4. Vite & Tailwind Setup
 
-1. **Keep IDs intact**: Essential navigation anchors and interactive elements use semantic IDs (`#events`, `#clubs`, `#community-section`). Preserve these IDs when editing components.
-2. **Accessible Links**: All external links should open with `target="_blank"` and `rel="noopener noreferrer"`.
-3. **Contrast Compliance**: Badges using `bg-volt` (`#FEF000`) must always use dark text (`text-black font-bold`) to ensure high contrast and WCAG AAA compliance.
-4. **Always verify the build**: Before committing code, run:
-   ```bash
+### Key Vite Settings (`vite.config.js`)
+- **`base: './'`:** Keeps all asset links relative (`./assets/...`, `./images/...`) so the exact same build works on root domains, cPanel subfolders, and GitHub Pages.
+- **Icon Alias (`lucide-react` → `src/icons.js`):** Keeps the production bundle small by exporting only used icons.
+- **`build.emptyOutDir: false`:** Prevents Dropbox file-lock `EPERM` errors during local builds.
+- **Dev Proxy:** Forwards `/api` and `/_` to `http://127.0.0.1:8090` so local development matches production cPanel same-origin routing.
+
+### Brand Colors & Fonts (`tailwind.config.js`)
+- **Colors:** `volt` (`#FEF000` Sunbeam Yellow), `ocean` (`#0ea5e9` / `#0284c7`), and dark slate surfaces (`dark-950` `#040b17`, `dark-850` `#0b1627`, `dark-750` `#132238`).
+- **Fonts:** `font-athletic` (`Oswald` for headings & badges), `font-sans` (`Jost` for body copy), `font-mono` (dates, times, member numbers).
+
+---
+
+## 5. Contributing Guidelines
+
+1. **Test first (TDD):** Add or update unit tests in `tests/` before changing API logic, helpers, or components.
+2. **Export new icons:** Whenever you import a new icon from `lucide-react`, also export it in `src/icons.js`.
+3. **Preserve anchor IDs:** Keep navigation IDs (`#events`, `#clubs`, `#membership`, `#sponsors`, `#about`, `#contact`) intact.
+4. **Keep contrast accessible:** Any badge or button using `bg-volt` (`#FEF000`) must pair with dark text (`text-black font-bold`).
+5. **Verify before committing:**
+   ```powershell
+   npm test
    npm run build
    ```
-   Ensure there are zero linting, TypeScript, or bundling errors.

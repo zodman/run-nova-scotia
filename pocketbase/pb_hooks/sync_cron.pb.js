@@ -32,12 +32,22 @@ cronAdd("rns_external_partner_sync", "0 10 * * *", () => {
 
   const inferRegion = (location) => {
     const loc = String(location || "").toLowerCase();
-    if (/halifax|dartmouth|bedford|sackville|cole harbour|timberlea|eastern passage|fall river/.test(loc)) return "Halifax Metro";
+    if (/halifax|dartmouth|burnside|bedford|sackville|cole harbour|timberlea|eastern passage|fall river|st\.?\s*margarets/.test(loc)) return "Halifax Metro";
     if (/sydney|cape breton|glace bay|baddeck|ingonish|port hawkesbury|isle madame|inverness/.test(loc)) return "Cape Breton";
     if (/wolfville|kentville|port williams|windsor|annapolis|berwick|middleton|digby|hantsport|valley/.test(loc)) return "Annapolis Valley";
     if (/lunenburg|mahone bay|bridgewater|chester|liverpool|shelburne|yarmouth|barrington|south shore/.test(loc)) return "South Shore";
     if (/truro|new glasgow|pictou|antigonish|amherst|stellarton|tatamagouche/.test(loc)) return "Northern NS";
     return "Province-wide";
+  };
+
+  const outOfProvinceRe = /\b(new brunswick|nb|prince edward island|pei|pe|newfoundland|nl|maine|usa|fredericton|moncton|saint john|dieppe|shediac|memramcook|miramichi|bathurst|edmundston|campbellton|welshpool|lubec|charlottetown|summerside|cavendish|montague)\b/i;
+  const nonRaceRe = /\b(memberships?|annual membership|club dues|season pass only)\b/i;
+  const shouldSkip = (name, location) => {
+    const n = String(name || "").trim();
+    const l = String(location || "").trim();
+    if (!n || nonRaceRe.test(n)) return true;
+    if (outOfProvinceRe.test(l) || outOfProvinceRe.test(n)) return true;
+    return false;
   };
 
   const parseIso = (raw) => {
@@ -56,13 +66,19 @@ cronAdd("rns_external_partner_sync", "0 10 * * *", () => {
 
   const eventsCol = $app.findCollectionByNameOrId("events");
   const logsCol = $app.findCollectionByNameOrId("sync_logs");
-  const existing = $app.findRecordsByFilter("events", "id != ''", "iso_date", 1000, 0);
+  const existing = $app.findRecordsByFilter("events", "id != ''", "event_date", 1000, 0);
 
-  const isAlreadyTracked = (name, url) => {
+  const isAlreadyTracked = (name, url, rawDate) => {
     const cn = cleanText(name);
     const baseUrl = String(url || "").split("?")[0].replace(/\/$/, "").toLowerCase();
+    const candIso = parseIso(rawDate);
     for (let i = 0; i < existing.length; i++) {
       const rec = existing[i];
+      const exIso = parseIso(rec.get("event_date"));
+      if (candIso && exIso) {
+        const diffDays = Math.abs(new Date(candIso + "T00:00:00Z").getTime() - new Date(exIso + "T00:00:00Z").getTime()) / 86400000;
+        if (diffDays > 3) continue;
+      }
       const reg = String(rec.get("registration_url") || "").split("?")[0].replace(/\/$/, "").toLowerCase();
       const web = String(rec.get("website_url") || "").split("?")[0].replace(/\/$/, "").toLowerCase();
       if (baseUrl && (reg === baseUrl || web === baseUrl)) return true;
@@ -87,27 +103,52 @@ cronAdd("rns_external_partner_sync", "0 10 * * *", () => {
   const createDraft = (source, item) => {
     const iso = parseIso(item.date) || new Date().getUTCFullYear() + "-01-01";
     const year = parseInt(iso.slice(0, 4), 10) || new Date().getUTCFullYear();
-    const slug = slugify(item.name, year);
+    const cleanName = String(item.name).trim();
+    const slug = slugify(cleanName, year);
+    const rawLoc = item.location || "Nova Scotia, Canada";
+    const normalizedLoc = /,\s*ns\b|nova scotia/i.test(rawLoc) ? rawLoc : rawLoc + ", NS";
+    const region = inferRegion(normalizedLoc);
+    const distances = /\bhyrox\b/i.test(cleanName)
+      ? ["8 × 1K Run + 8 Fitness Stations"]
+      : /\b10\s*k/i.test(cleanName)
+        ? ["10K"]
+        : /\b5\s*k/i.test(cleanName)
+          ? ["5K"]
+          : ["See event page"];
+    const driveMap = {
+      "Halifax Metro": "~15-20 min",
+      "Annapolis Valley": "~1 hr 15 min",
+      "South Shore": "~1 hr 15 min",
+      "Northern NS": "~1 hr 30 min",
+      "Cape Breton": "~4 hr",
+    };
 
     const rec = new Record(eventsCol);
     rec.set("slug", slug);
-    rec.set("name", String(item.name).trim());
+    rec.set("name", cleanName);
     rec.set("year", year);
-    rec.set("iso_date", iso);
-    rec.set("display_date", "");
-    rec.set("location", item.location || "Nova Scotia, Canada");
-    rec.set("region", inferRegion(item.location));
-    rec.set("distances", []);
-    rec.set("category", "NORMAL");
-    rec.set("source", source);
-    rec.set("type", source + " Event");
+    rec.set("event_date", iso + " 12:00:00.000Z");
+    rec.set("custom_date_label", "");
+    rec.set("location", normalizedLoc);
+    rec.set("region", region);
+    rec.set("distances", distances);
+    rec.set("category", /\bhyrox\b|\bbrew\b|\bfun run\b/i.test(cleanName) ? "EXTRA" : "NORMAL");
+    rec.set("event_source", source);
+    rec.set("series_type", source + " Event");
     rec.set("organizer", item.organizer || source);
+    rec.set("description", cleanName + " in " + normalizedLoc + ". Listed via " + source + " — check the registration link for full details.");
+    rec.set("course_surface", /\bhyrox\b/i.test(cleanName) ? "Indoor Gym & Paved Run Loop" : "Paved Road / Trail");
+    rec.set("elevation_profile", "See course details");
+    rec.set("registration_price", "See " + source + " for registration fees");
     rec.set("registration_url", item.url || "");
     rec.set("website_url", item.url || "");
-    rec.set("image_url", item.imageUrl || "");
-    rec.set("badge", source);
-    rec.set("external_uid", slugify(source) + ":" + slug);
-    rec.set("is_featured", false);
+    rec.set("results_url", source === "Route 541" ? "https://www.route541.com/Results" : "https://atlanticchip.ca/events/");
+    rec.set("google_maps_url", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(normalizedLoc));
+    rec.set("drive_time_from_halifax", driveMap[region] || "Nova Scotia");
+    rec.set("cover_image_url", item.imageUrl || "https://images.unsplash.com/photo-1513593771513-7b58b6c4af38?auto=format&fit=crop&w=800&q=80");
+    rec.set("highlight_badge", source);
+    rec.set("sync_source_id", slugify(source) + ":" + slug);
+    rec.set("featured_on_homepage", false);
     rec.set("status", "draft");
     $app.save(rec);
     existing.push(rec);
@@ -125,7 +166,8 @@ cronAdd("rns_external_partner_sync", "0 10 * * *", () => {
     const createdSlugs = [];
     for (let i = 0; i < rows.length; i++) {
       const info = rows[i][0] || {};
-      if (!info.name || isAlreadyTracked(info.name, info.url)) continue;
+      const loc = rows[i][2] || "Nova Scotia, Canada";
+      if (shouldSkip(info.name, loc) || isAlreadyTracked(info.name, info.url, rows[i][1])) continue;
       try {
         createdSlugs.push(createDraft("Atlantic Chip", {
           name: info.name,
@@ -166,7 +208,7 @@ cronAdd("rns_external_partner_sync", "0 10 * * *", () => {
       if (cells.length >= 5) {
         fetched++;
         const url = linkMatch ? "https://www.route541.com" + linkMatch[1] : "";
-        if (!isAlreadyTracked(cells[1], url)) {
+        if (!shouldSkip(cells[1], cells[3]) && !isAlreadyTracked(cells[1], url, cells[4])) {
           try {
             createdSlugs.push(createDraft("Route 541", {
               name: cells[1],
@@ -199,7 +241,8 @@ cronAdd("rns_external_partner_sync", "0 10 * * *", () => {
         const it = items[i];
         const name = it.name || it.title || "";
         const url = it.url || "";
-        if (!name || isAlreadyTracked(name, url)) continue;
+        const loc = [it.city, it.province || "NS"].filter(Boolean).join(", ");
+        if (shouldSkip(name, loc) || isAlreadyTracked(name, url, it.startDate || it.date)) continue;
         try {
           createdSlugs.push(createDraft("Race Roster", {
             name,

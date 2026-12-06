@@ -1,226 +1,116 @@
 # Run Nova Scotia — AI & Developer Context Guide
 
-> **Purpose:** This document is designed for AI assistants and software engineers to immediately understand the architecture, domain model, design conventions, gotchas, and ongoing state of the **Run Nova Scotia** web platform.
+A concise onboarding reference for engineers and AI assistants working on the **Run Nova Scotia** web platform.
 
 ---
 
-## 1. Project Overview & Mission
+## 1. Project Overview
 
-- **Organization:** [Run Nova Scotia (RNS)](https://runnovascotia.ca/) — Nova Scotia's governing road racing society founded in 1983.
-- **Application Type:** High-performance, mobile-first Single Page Application (SPA).
-- **Live Production URL:** [https://zodman.github.io/run-nova-scotia/](https://zodman.github.io/run-nova-scotia/)
-- **Repository:** [https://github.com/zodman/run-nova-scotia](https://github.com/zodman/run-nova-scotia)
-- **Primary Goal:** Provide runners, coaches, race directors, and families across Nova Scotia with a modern race calendar, live registration hub, regional run clubs directory, membership portal, and community leadership directory.
+- **Organization:** [Run Nova Scotia (RNS)](https://runnovascotia.ca/) — Nova Scotia's non-profit road running association (founded 1983).
+- **App Type:** Mobile-first React Single Page Application (SPA) with a self-hosted PocketBase backend (`cmsless` branch).
+- **Live Preview:** [zodman.github.io/run-nova-scotia](https://zodman.github.io/run-nova-scotia/)
+- **Repository:** [github.com/zodman/run-nova-scotia](https://github.com/zodman/run-nova-scotia)
 
 ---
 
-## 2. Technology Stack
+## 2. Tech Stack
 
-| Layer | Technology | Details |
+| Layer | Technology | Key Details |
 | :--- | :--- | :--- |
-| **Framework** | React 18.3.1 | Functional components, hooks, React.lazy + Suspense code splitting |
-| **Build Tool** | Vite 6.4.3 | Fast HMR, Rollup production bundling, ES2020 target |
-| **Styling** | Tailwind CSS 3.4.17 | Utility-first, athletic font scales, dark/light theme switching |
-| **Icons** | Lucide React | Aliased via `vite.config.js` to `src/icons.js` for bundle tree-shaking |
-| **CI/CD** | GitHub Actions | Automated build & deploy to GitHub Pages on push to `main` |
-| **Server / SPA Routing** | Apache `.htaccess` | Clean fallback rewriting for cPanel & standard hosting environments |
+| **Frontend** | React 18.3 + Vite 6.4 | `RnsDataProvider` context, `React.lazy` modals/sections, `/api` & `/_` dev proxy |
+| **Backend** | PocketBase v0.40.6 | Single Go binary + SQLite WAL, Admin UI (`/_/`), local `public/uploads/`, JS hooks |
+| **Styling** | Tailwind CSS 3.4 | Dark/light theme toggle, custom `ocean` / `volt` / `dark` palette, `Oswald` + `Jost` fonts |
+| **Icons** | Lucide React | Aliased to `src/icons.js` in `vite.config.js` for strict tree-shaking |
+| **Testing** | Vitest + Testing Library | 6 suites / 32 unit tests (`tests/`) using Red → Green → Refactor TDD |
+| **Hosting** | cPanel (Apache + PocketBase) | `.htaccess` reverse proxy to `127.0.0.1:8090`, local `public_html/uploads/`, cron watchdog |
 
 ---
 
-## 3. Directory & File Structure
+## 3. Repository Map
 
-```
+```text
 run-nova-scotia/
+├── pocketbase/
+│   ├── pb_migrations/        # Schema & legacy Run NS event migrations (01–06)
+│   ├── pb_hooks/             # auto_slug.pb.js, calendar_feed.pb.js, sync_cron.pb.js
+│   └── scripts/              # cpanel-watchdog.sh (5-min cPanel cron)
 ├── public/
-│   ├── images/
-│   │   ├── clubs/              # 28 local club logo files (SVGs, PNGs, JPGs)
-│   │   ├── sponsors/           # Partner & sponsor logos
-│   │   ├── flags/              # Regional / provincial flag assets
-│   │   └── rns-logo*.png       # Primary Run Nova Scotia brand marks
-│   ├── .htaccess               # Apache SPA rewrite rules for cPanel deployments
-│   └── favicon.png             # Site favicon
+│   ├── uploads/              # Local PocketBase storage target (symlinked from pb_data/storage)
+│   ├── images/               # Club logos, sponsor logos, flags, RNS brand marks
+│   ├── events.ics            # Build-time fallback RFC-5545 calendar feed
+│   └── .htaccess             # Apache SPA fallback + /api/* & /_/* reverse proxy
+├── scripts/
+│   ├── dev-all.mjs           # Runs PocketBase + Vite together (npm run dev:all)
+│   ├── seed-pocketbase.mjs   # Idempotent seeder + club/sponsor logo uploads
+│   ├── sync-events.mjs       # 3-source partner race sync (--push-pb creates drafts)
+│   ├── sync-utils.mjs        # Pure partner matching & deduplication helpers
+│   ├── slug-utils.mjs        # Pure event slug generator matching auto_slug.pb.js
+│   └── generate-calendar.mjs # Static fallback events.ics generator
 ├── src/
-│   ├── components/
-│   │   ├── Navbar.jsx          # Header with Amazon Menu-Aiming algorithm & theme toggle
-│   │   ├── HeroBanner.jsx      # Hero section with live next-race countdown card
-│   │   ├── EventExplorer.jsx   # Interactive 48-event calendar, search & category filters
-│   │   ├── PerformanceSeries.jsx # Dr. Jeff Ratushny Performance Series showcase
-│   │   ├── CommunitySection.jsx  # 28-run club directory, board members, life members (Lazy)
-│   │   ├── MembershipSection.jsx # Pricing carousel & member benefits overview
-│   │   ├── SponsorsMarquee.jsx # Scrolling sponsors ribbon (Lazy)
-│   │   ├── EventModal.jsx      # Modal popup with race route, map, and reg link (Lazy)
-│   │   ├── MembershipModal.jsx # Membership tier registration details popup (Lazy)
-│   │   └── Footer.jsx          # Legal details, quick links, society registration info
-│   ├── data/
-│   │   ├── eventsData.js       # 48 sanctioned events database + date calculation helpers
-│   │   └── communityData.js    # 28 run clubs database, management board, life members
-│   ├── icons.js                # Curated icon exports aliasing lucide-react
-│   ├── App.jsx                 # Root layout, modal state, theme state provider
-│   ├── index.css               # Tailwind directives and custom typography rules
-│   └── main.jsx                # React DOM entrypoint
-├── docs/                       # Modular documentation guides (Architecture, Features, etc.)
-├── .github/workflows/
-│   └── deploy.yml              # GitHub Pages CI/CD workflow
-├── vite.config.js              # Vite configuration (base: './', icon alias, chunk split)
-└── tailwind.config.js          # Athletic color palette ('ocean', 'volt', 'dark')
+│   ├── lib/pocketbase.js     # Singleton PocketBase client & asset URL helpers
+│   ├── services/rnsApi.js    # Record normalizers + automatic static fallback
+│   ├── context/              # RnsDataContext.jsx
+│   ├── hooks/                # useEvents, useCommunity, useSponsors, useMembership, useSiteSettings
+│   ├── components/           # UI sections and lazy-loaded modals
+│   ├── data/                 # Bundled offline fallback datasets + date/UTM helpers
+│   ├── utils/calendarUtils.js# Calendar export & live feed URL helpers
+│   └── icons.js              # Curated lucide-react exports
+├── tests/                    # Vitest unit tests
+└── docs/                     # Plans, collection reference, dev/deploy guides
 ```
 
 ---
 
-## 4. Key Domain Models & Data Schemas
+## 4. Data & Backend Architecture
 
-### A. Events Database (`src/data/eventsData.js`)
-Synchronized directly with:
-1. Official [runnovascotia.ca/events/list/](https://runnovascotia.ca/events/list/) calendar (Tribe Events API)
-2. [runnovascotia.ca/road-race-series/](https://runnovascotia.ca/road-race-series/) sanctioned road race series
-3. [Atlantic Chip Timing API](https://timer.raceroster.com/widgets/api/g7QHLyu5Ejpahe7MWgnqXcz?offset=0) (embedded on `atlanticchip.ca/events`)
-4. [Route 541 Upcoming Events](https://www.route541.com/Events/UpcomingEvents)
-5. [Race Roster Nova Scotia Upcoming Search](https://search.raceroster.com/search?q=nova%20scotia&t=upcoming) (Race Roster Search API)
+### PocketBase Collections
+Dynamic content lives across **9 collections** (`events`, `run_clubs`, `sponsors`, `board_members`, `life_members`, `membership_plans`, `membership_benefits`, `site_settings`, `sync_logs`). See **[docs/POCKETBASE_COLLECTIONS.md](docs/POCKETBASE_COLLECTIONS.md)** for every field.
 
-Contains **69 events** spanning 2026 and 2027 (28 upcoming, 41 completed; 49 in 2026, 20 in 2027).
+- `events` uses an `event_date` calendar picker; `auto_slug.pb.js` auto-fills `year` and unique `slug`.
+- If PocketBase is offline or disabled, `src/services/rnsApi.js` falls back cleanly to `src/data/*`.
 
-```typescript
-interface EventItem {
-  id: string;                   // Unique kebab-case slug (e.g., 'wijewi-run-2026')
-  name: string;                 // Official event name
-  year: number;                 // 2026 or 2027
-  date: string;                 // Formatted date string (e.g., "Saturday, October 24, 2026")
-  isoDate: string;              // ISO format "YYYY-MM-DD" for accurate countdown calculations
-  location: string;             // Venue name and city (e.g., "Hantsport, NS")
-  region: string;               // "Halifax Metro" | "South Shore" | "Annapolis Valley" | "Northern NS" | "Cape Breton"
-  distances: string[];          // e.g., ["5K", "10K", "Half Marathon"]
-  category: "PERFORMANCE" | "NORMAL" | "EXTRA"; // Series classification
-  source?: "Run Nova Scotia" | "Atlantic Chip" | "Route 541" | "Race Roster"; // Feed source
-  type: string;                 // "Road Race Series" | "Performance Series" | "Youth Series" | "Winter Trail Run" | etc.
-  organizer: string;            // Club or community organizer
-  description: string;          // Full event summary
-  courseType: string;           // Course characteristics (e.g. "Paved Road Loops & Waterfront")
-  price: string;                // Registration cost range + RNS discount notice
-  registrationUrl: string;      // Direct registration URL with RNS UTM parameters
-  websiteUrl: string;           // Official event listing URL on runnovascotia.ca
-  badge: string;                // Highlight badge (e.g. "Season Finale", "Major BQ", "Race Roster")
-  elevation: string;            // Terrain profile
-  resultsUrl: string;           // Atlantic Chip or official timing results link
-  image: string;                // High-res event photo or logo
-  driveTimeFromHalifax: string; // Approximate driving time from Halifax
-  mapsUrl: string;              // Google Maps deep link
-}
-```
+### External Partner Event Sync (3 Sources)
+Legacy `runnovascotia.ca` WordPress feeds were imported once (`1765000003_import_rns_events.js`) and retired from sync. Official Run NS races are edited directly in `/_/`. Automated daily sync (`sync_cron.pb.js` / `scripts/sync-events.mjs --push-pb`) checks **3 partner feeds** and creates newly found races as **`draft`**:
 
-#### Event Helper Functions (Exported in `eventsData.js`):
-- `isEventPending(isoDate)`: Returns boolean whether the event date is today or in the future.
-- `getEventDaysDelta(isoDate)`: Returns signed integer days until or days passed.
-- `getEventRelativeTime(isoDate)`: Returns human-friendly string (e.g., `"Tomorrow (in 1 day)"`, `"In 2 weeks"`, `"3 months ago"`).
-- `getEventRelativeTimeCompact(isoDate)`: Compact string for badges (e.g., `"Today"`, `"In 3 days"`, `"Past Event"`).
-- `addUtmParams(url, campaign)`: Appends `?utm_source=runnovascotia&utm_medium=referral&utm_campaign=road_race_series`.
+1. **Atlantic Chip Timer API:** `https://timer.raceroster.com/widgets/api/g7QHLyu5Ejpahe7MWgnqXcz?offset=0`
+2. **Route 541 Upcoming Events:** `https://www.route541.com/Events/UpcomingEvents`
+3. **Race Roster NS Search:** `https://search.raceroster.com/search?q=nova%20scotia&t=upcoming`
+
+### Live Calendar Feed (`/api/events.ics`)
+- **Live:** `pb_hooks/calendar_feed.pb.js` serves `GET /api/events.ics` directly from SQLite (`?category=`, `?year=`, `ETag` caching).
+- **Fallback:** `scripts/generate-calendar.mjs` builds static `public/events.ics` during `prebuild`.
+- **UI:** `SubscribeCalendarModal.jsx` switches automatically between `/api/events.ics` and `./events.ics`.
 
 ---
 
-### B. Live Calendar Subscription Feed (`public/events.ics` & `src/utils/calendarUtils.js`)
-Allows runners to add all races to their personal calendars and **automatically receive live updates** (date changes, location details, registration links):
-- **RFC-5545 Live Feed**: `public/events.ics` contains all 69 events with standard calendar auto-refresh headers (`REFRESH-INTERVAL;VALUE=DURATION:P1D`, `X-PUBLISHED-TTL:P1D`, `X-WR-CALNAME:Run Nova Scotia Race Calendar`).
-- **Generation Script**: `scripts/generate-calendar.mjs` is integrated into npm lifecycle (`"prebuild": "node scripts/generate-calendar.mjs"` and `"build:calendar"`).
-- **Subscribe Modal (`src/components/SubscribeCalendarModal.jsx`)**:
-  - **Apple / iOS**: 1-click subscription via native `webcal://<domain>/events.ics`.
-  - **Google Calendar**: 1-click subscription via `https://calendar.google.com/calendar/r?cid=webcal://...`.
-  - **Microsoft Outlook / 365**: 1-click subscription via `https://outlook.live.com/calendar/0/addcalendar?url=...`.
-  - **Generic Feed URL**: Copyable `events.ics` URL for any calendar client (Thunderbird, Fantastical, etc.).
-  - **Offline Snapshot**: Download button for standalone `.ics` file snapshot.
-- **Header Action**: In `src/components/EventExplorer.jsx`, the "Subscribe to All Races (Live Feed)" button provides instant access to all 67 races.
+## 5. Critical Engineering Gotchas
+
+1. **Windows PowerShell (`;` not `&&`):** Never chain shell commands with `&&` in Windows PowerShell 5.1—use `;` or separate commands.
+2. **Relative Base Path (`base: './'`):** Never hardcode root-absolute paths like `/images/logo.png`. Always use `./images/...` or resolve via `import.meta.env.BASE_URL` so the app works on root domains, subfolders, and GitHub Pages.
+3. **Icon Alias (`src/icons.js`):** `vite.config.js` aliases `lucide-react` to `src/icons.js`. Any new icon you import **must** be exported in `src/icons.js` or the build will fail.
+4. **Dropbox File Locks:** This workspace lives inside Dropbox. Keep `build.emptyOutDir: false` in `vite.config.js` to avoid `EPERM` lock errors during builds.
+5. **Code Splitting:** Keep `EventModal`, `MembershipModal`, `CommunitySection`, and `SponsorsMarquee` behind `React.lazy()`.
+6. **Menu-Aim Algorithm (`Navbar.jsx`):** The desktop mega-dropdown uses Ben Kamens' triangle-aiming algorithm (`mouseLocsRef` + `isPointInTriangle`) to stop diagonal mouse movement from closing menus. Do not simplify it accidentally.
 
 ---
 
-### C. Run Clubs & Community Database (`src/data/communityData.js`)
-Lists **28 registered run clubs** across Nova Scotia, plus the **6 Management Board members** and **Honorary Life Members**.
+## 6. Common Commands
 
-```typescript
-interface RunClub {
-  id: number;
-  name: string;                 // Club name (e.g., "Halifax Road Hammers")
-  city: string;                 // Home city / town
-  region: string;               // Region name matching the filter tabs
-  location: string;             // Exact weekly meetup spot
-  meets: string;                // Schedule (e.g., "Tuesdays at 6:00 PM")
-  focus: string;                // Philosophy & pacing description
-  contact: string;              // Contact label
-  website: string;              // Official club URL, Instagram, Facebook group, or email
-  linkType: "website" | "instagram" | "facebook" | "whatsapp" | "email" | "phone";
-  tags: string[];               // e.g. ["Competitive", "Marathon", "Track"]
-  logo: string;                 // Local asset path (e.g., "./images/clubs/halifax-road-hammers.png")
-}
+```powershell
+npm install                 # Install dependencies
+npm run dev:all             # Run PocketBase (8090) + Vite (3000) together
+npm run dev                 # Run Vite alone (static fallback if PB is stopped)
+npm test                    # Run Vitest unit tests once
+npm run test:watch          # TDD watch mode
+npm run pb:migrate          # Apply PocketBase schema & data migrations
+npm run pb:seed             # Idempotently seed data & upload logos to public/uploads/
+npm run build               # Build static events.ics + production dist/
+npm run sync:events         # Audit the 3 external partner race feeds
 ```
 
 ---
 
-## 5. Critical Engineering Rules & Gotchas for AI
+## 7. Current Status & Next Steps
 
-### ⚠️ 1. Windows PowerShell Environment
-- The developer's environment is **Windows PowerShell**.
-- **Never use `&&` to chain commands in PowerShell.** Use `;` or issue separate command calls.
-  - ❌ `npm run build && git status`
-  - ✅ `npm run build; git status`
-
-### ⚠️ 2. Relative Base URL (`base: './'`)
-- In `vite.config.js`, `base: './'` is configured to allow hosting anywhere (root domains, subdirectories like GitHub Pages `/run-nova-scotia/`, or local file systems).
-- **Never hardcode root-absolute image URLs** like `<img src="/images/..." />`.
-- Use relative paths `./images/...` or resolve with `import.meta.env.BASE_URL`:
-  ```javascript
-  const getLogoUrl = (url) => {
-    if (!url) return '';
-    if (url.startsWith('http') || url.startsWith('data:')) return url;
-    const base = import.meta.env.BASE_URL || './';
-    const cleanBase = base.endsWith('/') ? base : `${base}/`;
-    const cleanPath = url.replace(/^\.?\//, '');
-    return `${cleanBase}${cleanPath}`;
-  };
-  ```
-
-### ⚠️ 3. Icon Imports via `src/icons.js`
-- To prevent bloating bundle size with hundreds of unused icons from `lucide-react`, `vite.config.js` aliases `lucide-react` to `src/icons.js`.
-- If a component needs a new icon, **it must be exported in `src/icons.js`**, otherwise the build will fail.
-
-### ⚠️ 4. Dropbox File Locks
-- The repository resides in a Dropbox-synced directory (`c:\Users\Andres\Dropbox\exp1`).
-- Dropbox can momentarily lock files during sync. In `vite.config.js`, `build.emptyOutDir: false` is intentionally set to avoid `EPERM` permissions errors during production builds.
-
-### ⚠️ 5. Code Splitting & Performance
-- Modals (`EventModal`, `MembershipModal`) and below-the-fold sections (`CommunitySection`, `SponsorsMarquee`) are loaded asynchronously using `React.lazy()` with `<Suspense>`.
-- Keep lightweight cards in the initial chunk and defer detailed modals.
-
-### ⚠️ 6. Amazon Menu-Aim Algorithm in `Navbar.jsx`
-- The desktop navigation header implements the **Amazon Mega Dropdown Directional Aiming Algorithm** (Kamens technique).
-- Tracks mouse velocity vectors in `mouseLocsRef` and computes 2D point-in-triangle intersections to prevent menus from collapsing when cursor travels diagonally toward submenus. Do not break or simplify this without understanding mouse vector math.
-
----
-
-## 6. Development & Deployment Commands
-
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Start local dev server (default port 3000)
-npm run dev
-
-# 3. Production build (outputs to dist/)
-npm run build
-
-# 4. Preview production build locally
-npm run preview
-
-# 5. Audit & sync events with official runnovascotia.ca calendar
-npm run sync:events
-```
-
-### Git Deployment Workflow
-Pushing to the `main` branch automatically triggers the `.github/workflows/deploy.yml` pipeline, compiling the application and deploying the updated `dist/` directory to GitHub Pages.
-
----
-
-## 7. Current Project State & Recent Achievements
-- **67 Official & Multi-Source Events:** Fully synchronized with [runnovascotia.ca](https://runnovascotia.ca/events/list/), [road-race-series](https://runnovascotia.ca/road-race-series/), [Atlantic Chip API](https://timer.raceroster.com/widgets/api/g7QHLyu5Ejpahe7MWgnqXcz?offset=0), [Route 541](https://www.route541.com/Events/UpcomingEvents), and [Race Roster](https://search.raceroster.com/search?q=nova%20scotia&t=upcoming).
-- **Add to Calendar Export:** Full support for Google Calendar, Apple Calendar (.ics), and Outlook across all event cards and details modals.
-- **28 Local Run Club Logos:** 100% saved in `public/images/clubs/` (0 remote CDN dependencies, no expiring tokens).
-- **Enlarged Logo Display:** Club cards feature `w-20 h-20 sm:w-24 sm:h-24` logos with rounded container and fallback. Main brand header uses `h-14 sm:h-16 md:h-18`.
-- **Membership Carousel:** Responsive pricing cards with `lg:w-[calc((100%-4.5rem)/3.3)]` displaying 3 full cards plus a ~30% peek of the 4th card.
-- **Green Production Build:** Zero ESLint or Rollup warnings, fully tested and deployed.
+- **Done (Phases 0–4):** PocketBase setup, 9 collections, local `public/uploads/`, 69 events + 28 clubs + 13 sponsors seeded, live `/api/events.ics`, 3-source partner sync, and 6 green Vitest suites (32/32 tests).
+- **Next (Phase 5 & 6):** Legacy `runnovascotia.ca` feature parity (Member # lookup, public race/series/contact forms, Volunteer & Race Director hubs, 2001–2026 statistics archive, real 2027 Board/Life Members/Sponsors sync) followed by cPanel cutover. See **[docs/POCKETBASE_BACKEND_PLAN.md](docs/POCKETBASE_BACKEND_PLAN.md)**.

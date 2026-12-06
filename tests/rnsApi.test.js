@@ -14,7 +14,7 @@ describe('rnsApi normalizers & fallback behavior', () => {
     vi.restoreAllMocks();
   });
 
-  it('normalizes PocketBase event records to UI camelCase shape', async () => {
+  it('normalizes PocketBase event records with descriptive fields and event_date picker to UI camelCase shape', async () => {
     const mockGetFullList = vi.fn().mockResolvedValue([
       {
         id: 'pb_ev_001',
@@ -22,28 +22,28 @@ describe('rnsApi normalizers & fallback behavior', () => {
         slug: 'bluenose-5k-2026',
         name: 'Blue Nose 5K',
         year: 2026,
-        iso_date: '2026-05-16',
-        display_date: '',
+        event_date: '2026-05-16 12:00:00.000Z',
+        custom_date_label: '',
         location: 'Halifax, NS',
         region: 'Halifax Metro',
         distances: ['5K', '10K'],
         category: 'PERFORMANCE',
-        source: 'Run Nova Scotia',
-        type: 'Performance Series',
+        event_source: 'Run Nova Scotia',
+        series_type: 'Performance Series',
         organizer: 'Run NS',
         description: 'Signature spring race',
-        course_type: 'Paved urban loop',
-        price: '$45',
+        course_surface: 'Paved urban loop',
+        registration_price: '$45',
         registration_url: 'https://raceroster.com/events/2026/bluenose',
         website_url: 'https://bluenosemarathon.com',
         results_url: 'https://atlanticchip.ca/events/',
-        maps_url: 'https://maps.google.com/?q=Halifax+NS',
-        badge: 'Major BQ',
-        elevation: 'Rolling',
+        google_maps_url: 'https://maps.google.com/?q=Halifax+NS',
+        highlight_badge: 'Major BQ',
+        elevation_profile: 'Rolling',
         drive_time_from_halifax: '0 min',
-        image: '',
-        image_url: 'https://example.com/race.jpg',
-        is_featured: true,
+        cover_image: '',
+        cover_image_url: 'https://example.com/race.jpg',
+        featured_on_homepage: true,
       },
     ]);
 
@@ -57,12 +57,19 @@ describe('rnsApi normalizers & fallback behavior', () => {
       pbId: 'pb_ev_001',
       name: 'Blue Nose 5K',
       isoDate: '2026-05-16',
+      source: 'Run Nova Scotia',
+      type: 'Performance Series',
+      courseType: 'Paved urban loop',
+      elevation: 'Rolling',
+      price: '$45',
+      badge: 'Major BQ',
+      mapsUrl: 'https://maps.google.com/?q=Halifax+NS',
       registrationUrl: 'https://raceroster.com/events/2026/bluenose',
       driveTimeFromHalifax: '0 min',
       image: 'https://example.com/race.jpg',
       isFeatured: true,
     });
-    expect(result.data[0].date).toContain('2026');
+    expect(result.data[0].date).toContain('May 16, 2026');
   });
 
   it('falls back to static events when PocketBase returns an empty list', async () => {
@@ -83,19 +90,18 @@ describe('rnsApi normalizers & fallback behavior', () => {
             {
               id: 'club1',
               collectionId: 'col_clubs',
-              slug: 'halifax-road-hammers',
               name: 'Halifax Road Hammers',
               city: 'Halifax',
               region: 'Halifax Metro',
               location: 'Point Pleasant Park',
-              meets: 'Tue/Thu',
-              focus: 'Competitive',
-              contact: 'hfxroadhammers.com',
+              meeting_schedule: 'Tue/Thu',
+              club_description: 'Competitive',
+              contact_label: 'hfxroadhammers.com',
               website: 'https://hfxroadhammers.com',
-              link_type: 'website',
+              contact_link_type: 'website',
               tags: ['Track'],
               logo: 'hammers.png',
-              sort_order: 1,
+              display_order: 1,
             },
           ]),
         };
@@ -110,7 +116,7 @@ describe('rnsApi normalizers & fallback behavior', () => {
               role: 'President',
               bio: 'Leader',
               photo: '',
-              photo_url: 'https://example.com/pam.jpg',
+              fallback_photo_url: 'https://example.com/pam.jpg',
             },
           ]),
         };
@@ -134,13 +140,12 @@ describe('rnsApi normalizers & fallback behavior', () => {
         {
           id: 'sp1',
           collectionId: 'col_sp',
-          slug: 'aerobics-first',
           name: 'Aerobics First',
           tier: 'Title Partner',
           category: 'Footwear',
           location: 'Halifax',
           logo: 'af.jpg',
-          remote_logo: 'https://example.com/af.jpg',
+          fallback_logo_url: 'https://example.com/af.jpg',
           website: 'https://aerobicsfirst.com',
           description: 'Running shop',
         },
@@ -149,7 +154,7 @@ describe('rnsApi normalizers & fallback behavior', () => {
 
     const res = await fetchSponsors();
     expect(res.source).toBe('pocketbase');
-    expect(res.data[0].id).toBe('aerobics-first');
+    expect(res.data[0].id).toBe('sp1');
     expect(res.data[0].logo).toContain('/api/files/col_sp/sp1/af.jpg');
     expect(res.data[0].remoteLogo).toBe('https://example.com/af.jpg');
   });
@@ -161,17 +166,16 @@ describe('rnsApi normalizers & fallback behavior', () => {
           getFullList: vi.fn().mockResolvedValue([
             {
               id: 'mp1',
-              slug: 'individual',
               name: 'Individual Membership',
-              price_display: 'CA$40.06',
-              amount: 40.06,
+              display_price: 'CA$40.06',
+              price_cad: 40.06,
               currency: 'CAD',
               period: '/ 2027 season',
               badge: 'Most Popular',
-              is_popular: true,
+              highlight_as_popular: true,
               description: 'Annual',
               features: ['Tech shirt'],
-              cta_text: 'Join Now',
+              button_label: 'Join Now',
               raceroster_url: 'https://raceroster.com/events/2027/141052',
             },
           ]),
@@ -179,7 +183,7 @@ describe('rnsApi normalizers & fallback behavior', () => {
       }
       return {
         getFullList: vi.fn().mockResolvedValue([
-          { id: 'mb1', title: 'Tech Shirt', desc: 'Annual shirt', icon: 'Shirt' },
+          { id: 'mb1', title: 'Tech Shirt', description: 'Annual shirt', icon_name: 'Shirt' },
         ]),
       };
     });
@@ -187,7 +191,7 @@ describe('rnsApi normalizers & fallback behavior', () => {
     const res = await fetchMembership();
     expect(res.source).toBe('pocketbase');
     expect(res.plans[0]).toMatchObject({
-      id: 'individual',
+      id: 'mp1',
       price: 'CA$40.06',
       isPopular: true,
       racerosterUrl: 'https://raceroster.com/events/2027/141052',
