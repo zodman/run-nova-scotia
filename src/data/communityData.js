@@ -390,50 +390,68 @@ export const runClubsData = [
     linkType: "facebook",
     tags: ["Slow Jogging", "Niko Niko", "All Levels"],
     logo: "/images/clubs/fall-river-niko-niko.svg"
+  },
+  {
+    id: 29,
+    name: "Valley Run Collective",
+    city: "Kentville & Wolfville",
+    region: "Annapolis Valley",
+    location: "Kentville & Wolfville, NS (check Instagram for weekly start spot)",
+    meets: "Alternating Tuesdays and Thursdays — road & trail runs",
+    focus: "A welcoming Annapolis Valley running collective built as a place for every pace on both roads and local trails.",
+    contact: "@werunthevalley",
+    website: "https://www.instagram.com/werunthevalley/",
+    linkType: "instagram",
+    tags: ["Road & Trail", "All Paces", "Social"],
+    logo: ""
   }
 ];
 
+// Official 2027 Run Nova Scotia Volunteer Management Board
+// Source: https://runnovascotia.ca/management-board/
 export const boardMembersData = [
-  {
-    role: "President",
-    name: "Pam Dimock",
-    bio: "Passionate road racer and dedicated volunteer advancing running infrastructure across Nova Scotia for over two decades.",
-    image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&h=800&crop=faces&q=85"
-  },
-  {
-    role: "Vice President",
-    name: "Craig Durling",
-    bio: "Long-time series participant coordinating race director relations and timing standards.",
-    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&h=800&crop=faces&q=85"
-  },
-  {
-    role: "Treasurer",
-    name: "David MacLennan",
-    bio: "Multi-time provincial champion providing rigorous financial oversight and community grant administration.",
-    image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&h=800&crop=faces&q=85"
-  },
-  {
-    role: "Secretary & Membership",
-    name: "Sarah MacDonald",
-    bio: "Managing the annual registration roster, membership shirts, and community inquiries.",
-    image: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=800&h=800&crop=faces&q=85"
-  },
-  {
-    role: "Director of Youth Series",
-    name: "Mark Henderson",
-    bio: "Igniting the running spark for thousands of school-age children through the Youth Running Series.",
-    image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=800&h=800&crop=faces&q=85"
-  },
-  {
-    role: "Director of Communications",
-    name: "Elena Cormier",
-    bio: "Connecting runners across the province through newsletters, social media, and digital platforms.",
-    image: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&h=800&crop=faces&q=85"
-  }
+  { role: "Chair", name: "Kevin Terry", group: "Executive", bio: "Leading Run Nova Scotia's volunteer board, strategic planning, and provincial road running advocacy." },
+  { role: "Vice-Chair", name: "Beth Horne", group: "Executive", bio: "Supporting board governance, member initiatives, and provincial series coordination." },
+  { role: "Treasurer", name: "Matthew Coady", group: "Executive", bio: "Overseeing financial stewardship, race grants, and non-profit society reporting." },
+  { role: "Secretary", name: "Sara Bowman", group: "Executive", bio: "Managing board records, monthly meeting minutes, and AGM documentation." },
+  { role: "Road Race Series Coordinator", name: "Terrence Sooley", group: "Coordinators", email: "raceseries@runnovascotia.ca", bio: "Coordinating with race directors across Nova Scotia to deliver the annual Road Race Series." },
+  { role: "Performance Series Coordinator", name: "Cate McCormick", group: "Coordinators", bio: "Overseeing the Dr. Jeff Ratushny Performance Series courses, standards, and awards." },
+  { role: "Volunteer & Communications Coordinator", name: "Katie Reynolds", group: "Coordinators", email: "katie.reynolds2@gmail.com", bio: "Recruiting event volunteers, tracking volunteer series points, and leading member communications." },
+  { role: "Marketing and PR Coordinator", name: "Tim Duguay", group: "Coordinators", bio: "Growing visibility for Nova Scotia road races, sponsors, and community events." },
+  { role: "Sponsorship Coordinator", name: "Tom Boyce", group: "Coordinators", bio: "Building partnerships with local businesses and corporate supporters across the province." },
+  { role: "Registrar", name: "Tara Thornton", group: "Coordinators", email: "run.ns.reg@gmail.com", bio: "Managing Run Nova Scotia memberships, official member numbers, and annual tech shirts." },
+  { role: "Statistician", name: "Madalyn Higgins", group: "Coordinators", email: "madalyn1@gmail.com", bio: "Compiling official age-class Road Race Series points and Performance Series standings." },
+  { role: "Equipment Manager", name: "Nancy Holland", group: "Coordinators", email: "nholland@eastlink.ca", bio: "Managing Run NS race-day equipment rentals, finish-line gear, and Year-End Celebration logistics." },
+  { role: "Athletics Nova Scotia Liaison", name: "Anitra Stevens", group: "Liaisons", bio: "Connecting Run Nova Scotia with Athletics Nova Scotia governance and sanctioned programs." },
+  { role: "Youth Running Series Representative", name: "Leah Jabbour", group: "Liaisons", bio: "Representing the Youth Running Series and championing grassroots youth running across NS." },
+  { role: "Member at Large", name: "Jeff Goodine", group: "Members at Large", bio: "Supporting board committees, race-day operations, and regional runner outreach." },
+  { role: "Member at Large", name: "Nic Robar", group: "Members at Large", bio: "Contributing community perspective and race volunteer leadership across Nova Scotia." },
+  { role: "Member at Large", name: "Alex Hernandez", group: "Members at Large", bio: "Supporting Run Nova Scotia events, community outreach, and series initiatives." },
+  { role: "Member at Large", name: "Jack MacDonald", group: "Members at Large", bio: "Assisting with board projects, local running outreach, and race-day support." },
+  { role: "Member at Large", name: "Hudson Grimshaw-Surette", group: "Members at Large", bio: "Representing Nova Scotia athletes and helping grow competitive and recreational participation." }
 ];
 
+// Official Run Nova Scotia Honorary Life Members
+// Source: https://runnovascotia.ca/life-members/
 export const lifeMembers = [
-  "Dr. John Hayward", "Cliff Matthews", "Linda MacDonald", "Gerry Campbell", 
-  "Frank Kelly", "Mona Henderson", "Ray Williams", "Bernie Chisholm", 
-  "Denise Robson", "Joe Stewart", "Terry Morris", "Lorne MacDougall"
+  "Arnold Robertson",
+  "Bill Roblee",
+  "Bob Brake",
+  "Brent MacDonald",
+  "David Nevitt",
+  "Freeman Churchill",
+  "Gordon Warnica",
+  "Grant Walker",
+  "Jerome Bruhm",
+  "Laura Roblee",
+  "Mark Stein",
+  "Mike Pettipas",
+  "Nancy Holland",
+  "Perry Abriel",
+  "Ralph Saulnier",
+  "Ray Williams",
+  "Stephen Morley",
+  "Tom Harmes",
+  "Mel Pearce",
+  "Chris Anderson"
 ];

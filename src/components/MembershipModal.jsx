@@ -1,19 +1,24 @@
 import React, { useState } from 'react';
-import { X, ExternalLink, Mail, CheckCircle2, ShieldCheck, Shirt, CreditCard, Banknote, ArrowRight } from 'lucide-react';
+import { X, ExternalLink, Mail, CheckCircle2, CreditCard, Banknote } from 'lucide-react';
 import { useMembership } from '../hooks/useMembership';
+import { registrationFeesNotice } from '../data/membershipData';
+import { organizationContact } from '../data/resourcesData';
 
 export default function MembershipModal({ plan, isOpen, onClose }) {
   const [paymentMethod, setPaymentMethod] = useState('raceroster');
-  const [shirtSize, setShirtSize] = useState('Unisex L');
-  const { racerosterUrl } = useMembership();
+  const { plans: membershipPlans, racerosterUrl } = useMembership();
 
   if (!isOpen) return null;
 
   const registrationHref = plan?.racerosterUrl || racerosterUrl;
 
   return (
-    <div id="membership-modal-backdrop" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
-      <div 
+    <div
+      id="membership-modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fadeIn"
+      onClick={onClose}
+    >
+      <div
         id="membership-modal-dialog"
         className="relative w-full max-w-2xl bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
@@ -25,13 +30,14 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
               Official Membership Registration
             </span>
             <h3 id="membership-modal-title" className="text-2xl font-athletic font-bold uppercase text-slate-900 dark:text-white">
-              {plan ? plan.name : "Run Nova Scotia Membership"} ({plan ? plan.price : "$35"})
+              {plan ? plan.name : 'Run Nova Scotia Membership'} ({plan ? plan.price : 'From $20'})
             </h3>
           </div>
 
-          <button 
+          <button
             id="membership-modal-close-icon-btn"
             onClick={onClose}
+            aria-label="Close membership modal"
             className="w-8 h-8 rounded-full bg-slate-200 dark:bg-dark-800 hover:bg-volt hover:text-black text-slate-700 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -40,7 +46,7 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
 
         {/* Modal Body */}
         <div id="membership-modal-body" className="p-6 sm:p-8 overflow-y-auto space-y-6 text-slate-700 dark:text-slate-300 text-sm">
-          
+
           {/* Method Selection Tabs */}
           <div id="membership-method-tabs">
             <label className="text-xs uppercase font-athletic font-bold text-slate-500 dark:text-slate-400 block mb-3">
@@ -60,7 +66,7 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
                 <CreditCard className={`w-5 h-5 flex-shrink-0 mt-0.5 ${paymentMethod === 'raceroster' ? 'text-ocean dark:text-volt' : 'text-slate-400 dark:text-slate-500'}`} />
                 <div>
                   <div className="font-athletic text-sm uppercase font-bold text-slate-900 dark:text-white">Register via Race Roster</div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Instant online confirmation & card payment</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Instant online confirmation &amp; card payment</div>
                 </div>
               </button>
 
@@ -76,8 +82,8 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
               >
                 <Banknote className={`w-5 h-5 flex-shrink-0 mt-0.5 ${paymentMethod === 'etransfer' ? 'text-ocean dark:text-volt' : 'text-slate-400 dark:text-slate-500'}`} />
                 <div>
-                  <div className="font-athletic text-sm uppercase font-bold text-slate-900 dark:text-white">Interac e-Transfer</div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Direct bank transfer (no password needed)</div>
+                  <div className="font-athletic text-sm uppercase font-bold text-slate-900 dark:text-white">Interac e-Transfer / In-Person</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Direct e-Transfer or cash at any series race booth</div>
                 </div>
               </button>
             </div>
@@ -88,17 +94,17 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
             <div id="membership-panel-raceroster" className="bg-slate-50 dark:bg-dark-850 border border-slate-200 dark:border-dark-750 p-5 rounded-xl space-y-4">
               <div className="flex items-center space-x-3">
                 <CheckCircle2 className="w-5 h-5 text-ocean dark:text-volt flex-shrink-0" />
-                <span className="text-sm font-semibold text-slate-900 dark:text-white">Quickest Way to Register & Receive Member #</span>
+                <span className="text-sm font-semibold text-slate-900 dark:text-white">Quickest Way to Register &amp; Receive Member #</span>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Clicking below takes you directly to the official Run Nova Scotia membership portal on RaceRoster.com. 
-                Your member number is generated automatically upon completion and linked to race sign-ups.
+                Proceed directly to the official Run Nova Scotia membership portal on RaceRoster.com (processing fees apply).
+                Memberships are non-transferable and non-refundable. Individuals under 30 are <strong>$20</strong>; 30+ are <strong>$35</strong>; two at the same address are <strong>$55</strong> (+$5 each additional); 65+/70+ perpetual memberships are available for life.
               </p>
-              
-              <a 
+
+              <a
                 id="membership-raceroster-btn"
-                href={registrationHref} 
-                target="_blank" 
+                href={registrationHref}
+                target="_blank"
                 rel="noopener noreferrer"
                 className="w-full py-3 bg-volt hover:bg-[#E5D800] text-black font-athletic font-bold text-sm uppercase tracking-wider rounded-lg transition-colors flex items-center justify-center space-x-2 shadow cursor-pointer"
               >
@@ -108,141 +114,74 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
             </div>
           )}
 
-          {/* Option 2: e-Transfer */}
+          {/* Option 2: e-Transfer & In-Person */}
           {paymentMethod === 'etransfer' && (
             <div id="membership-panel-etransfer" className="bg-slate-50 dark:bg-dark-850 border border-slate-200 dark:border-dark-750 p-5 rounded-xl space-y-5 text-xs">
-              
-              {/* Registration Fees Section */}
+
+              {/* Dynamic Registration Fees from membership.json */}
               <div id="membership-etransfer-fees" className="space-y-3">
                 <div className="border-b border-slate-200 dark:border-dark-700 pb-2">
                   <h4 className="text-sm font-athletic font-bold uppercase text-slate-900 dark:text-white">
-                    Registration Fees
+                    2027 Membership Tiers
                   </h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Where pricing applies, shown amounts include mandatory charges, items, and fees.
+                    {registrationFeesNotice} Under-30 Individual rate: $20 (+ fees).
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {/* Individual */}
-                  <div className="p-3 bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 rounded-lg flex flex-col justify-between">
-                    <div>
+                  {membershipPlans.map((tier) => (
+                    <div
+                      key={tier.id}
+                      className={`p-3 bg-white dark:bg-dark-900 border rounded-lg ${
+                        tier.id === 'perpetual-senior'
+                          ? 'sm:col-span-2 border-ocean/40 dark:border-volt/40'
+                          : 'border-slate-200 dark:border-dark-700'
+                      }`}
+                    >
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-athletic font-bold text-xs uppercase text-slate-900 dark:text-white">Individual Membership</span>
-                        <span className="font-athletic font-extrabold text-sm text-ocean dark:text-volt whitespace-nowrap">CA$40.06</span>
+                        <span className="font-athletic font-bold text-xs uppercase text-slate-900 dark:text-white">{tier.name}</span>
+                        <span className="font-athletic font-extrabold text-sm text-ocean dark:text-volt whitespace-nowrap">{tier.price}</span>
                       </div>
                       <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                        2027 Run NS Membership for new and returning members.
+                        {tier.description}
                       </p>
                     </div>
-                  </div>
-
-                  {/* Family of 2 */}
-                  <div className="p-3 bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 rounded-lg flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-athletic font-bold text-xs uppercase text-slate-900 dark:text-white">Family of 2</span>
-                        <span className="font-athletic font-extrabold text-sm text-ocean dark:text-volt whitespace-nowrap">CA$61.65</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                        Up to 2 Family members residing at the same address.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Family of 3 */}
-                  <div className="p-3 bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 rounded-lg flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-athletic font-bold text-xs uppercase text-slate-900 dark:text-white">Family of 3</span>
-                        <span className="font-athletic font-extrabold text-sm text-ocean dark:text-volt whitespace-nowrap">CA$67.05</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                        Up to 3 Family members residing at the same address.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Family of 4 */}
-                  <div className="p-3 bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 rounded-lg flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-athletic font-bold text-xs uppercase text-slate-900 dark:text-white">Family of 4</span>
-                        <span className="font-athletic font-extrabold text-sm text-ocean dark:text-volt whitespace-nowrap">CA$72.44</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                        Up to 4 Family members residing at the same address.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Family of 5 */}
-                  <div className="p-3 bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 rounded-lg flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-athletic font-bold text-xs uppercase text-slate-900 dark:text-white">Family of 5</span>
-                        <span className="font-athletic font-extrabold text-sm text-ocean dark:text-volt whitespace-nowrap">CA$77.84</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                        Up to 5 Family members residing at the same address.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Family of 6 */}
-                  <div className="p-3 bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 rounded-lg flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-athletic font-bold text-xs uppercase text-slate-900 dark:text-white">Family of 6</span>
-                        <span className="font-athletic font-extrabold text-sm text-ocean dark:text-volt whitespace-nowrap">CA$83.24</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                        Up to 6 Family members residing at the same address.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Perpetual Membership */}
-                  <div className="sm:col-span-2 p-3 bg-white dark:bg-dark-900 border border-ocean/40 dark:border-volt/40 rounded-lg flex flex-col justify-between">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-athletic font-bold text-xs uppercase text-slate-900 dark:text-white">Perpetual Membership</span>
-                      <span className="font-athletic font-extrabold text-sm text-ocean dark:text-volt whitespace-nowrap">CA$72.44</span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                      Must be at least 65 years old. This buys you a Run NS membership for life!
-                    </p>
-                  </div>
+                  ))}
                 </div>
               </div>
 
               {/* Instructions */}
               <div className="space-y-3 pt-1 border-t border-slate-200 dark:border-dark-700">
                 <h4 className="text-sm font-athletic font-bold uppercase text-slate-900 dark:text-white">
-                  How to Complete Your e-Transfer:
+                  How to Complete Your e-Transfer (or Join In Person):
                 </h4>
 
                 <ol className="list-decimal list-inside space-y-2 text-slate-700 dark:text-slate-300">
                   <li>
-                    Send your fee to: <strong className="text-ocean dark:text-volt font-mono select-all">admin@runnovascotia.ca</strong> (No password required).
+                    Send your fee to: <strong className="text-ocean dark:text-volt font-mono select-all">{organizationContact.generalEmail}</strong> (no password required).
                   </li>
                   <li>
-                    Email the following details to Registrar Pam Dimock at: <strong className="text-ocean dark:text-volt font-mono select-all">pam.dimock@gmail.com</strong>
+                    Email applicant details to Registrar <strong>{organizationContact.registrarName}</strong> at:{' '}
+                    <strong className="text-ocean dark:text-volt font-mono select-all">{organizationContact.registrarEmail}</strong>
+                  </li>
+                  <li>
+                    Or join in person at any Road Race Series event at the Run Nova Scotia booth (<strong>cash only</strong>).
                   </li>
                 </ol>
 
                 <div className="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 p-3 rounded-lg text-slate-800 dark:text-slate-300 space-y-1 font-mono text-[11px] shadow-sm">
-                  <p>• Full Name(s) & Gender</p>
-                  <p>• Date of Birth (YYYY-MM-DD)</p>
-                  <p>• Full Mailing Address & Phone Number</p>
-                  <p>• Email Address</p>
-                  <p>• Desired T-Shirt Size(s) (Unisex S to 2XL or Women XS to XL)</p>
-                  <p>• Membership tier selected & Confirmation of amount e-transferred</p>
+                  <p>• Full Name(s) &amp; Gender(s)</p>
+                  <p>• Date(s) of Birth (YYYY-MM-DD)</p>
+                  <p>• Full Mailing Address, Phone &amp; Email</p>
+                  <p>• Membership Type (Under-30, Individual, Family 2–6, or Perpetual 65+)</p>
+                  <p>• Desired T-Shirt Size(s) &amp; Amount e-Transferred</p>
                 </div>
 
                 <div className="pt-2">
                   <a
                     id="membership-etransfer-email-btn"
-                    href="mailto:pam.dimock@gmail.com?subject=Run%20Nova%20Scotia%20Membership%20Application&body=Hello%20Pam,%0D%0A%0D%0APlease%20find%20my%20membership%20application%20details%20below:%0D%0A- Membership Tier:%20%0D%0A- Full Name:%20%0D%0A- Gender:%20%0D%0A- Date of Birth:%20%0D%0A- Phone:%20%0D%0A- Mailing Address:%20%0D%0A- Shirt Size:%20%0D%0A- Amount e-transferred:%20"
+                    href={`mailto:${organizationContact.registrarEmail}?subject=Run%20Nova%20Scotia%20Membership%20Application&body=Hello%20${encodeURIComponent(organizationContact.registrarName.split(' ')[0])}%2C%0D%0A%0D%0APlease%20find%20my%20membership%20application%20details%20below%3A%0D%0A-%20Membership%20Tier%3A%20%0D%0A-%20Full%20Name(s)%3A%20%0D%0A-%20Gender(s)%3A%20%0D%0A-%20Date(s)%20of%20Birth%3A%20%0D%0A-%20Phone%3A%20%0D%0A-%20Mailing%20Address%3A%20%0D%0A-%20Shirt%20Size(s)%3A%20%0D%0A-%20Amount%20e-Transferred%3A%20`}
                     className="inline-flex items-center space-x-2 text-xs font-athletic font-bold uppercase tracking-wider text-black bg-volt hover:bg-[#E5D800] px-4 py-2.5 rounded transition-colors cursor-pointer shadow"
                   >
                     <Mail className="w-3.5 h-3.5" />
@@ -256,18 +195,18 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
           {/* Shirt preview callout */}
           <div id="membership-shirt-note" className="bg-slate-50 dark:bg-dark-850 p-4 rounded-xl border border-slate-200 dark:border-dark-750 flex items-center space-x-4 text-xs text-slate-700 dark:text-slate-300 shadow-sm">
             <div className="w-16 h-16 rounded-xl bg-ocean/10 dark:bg-volt/10 p-1.5 flex items-center justify-center flex-shrink-0 border border-slate-200 dark:border-dark-700 shadow-inner">
-              <img 
-                src="./images/tshirt_zoomed.png" 
-                alt="Member Tech Shirt" 
-                className="max-h-full max-w-full object-contain drop-shadow hover:scale-110 transition-transform cursor-pointer"
+              <img
+                src="./images/tshirt_zoomed.png"
+                alt="Member Tech Shirt"
+                className="max-h-full max-w-full object-contain drop-shadow hover:scale-110 transition-transform"
               />
             </div>
             <div>
               <span className="font-semibold text-slate-900 dark:text-white block text-xs uppercase font-athletic tracking-wide">
-                Iconic 2026/2027 Annual Member Tech Shirt
+                Iconic Annual Run Nova Scotia Member Tech Shirt
               </span>
               <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                Every registered member receives this collector's item performance long sleeve. Available for pickup at series races or shipped directly.
+                Every registered member receives a new-color collector's technical shirt each season. Available at series races or shipped directly.
               </span>
             </div>
           </div>
@@ -276,7 +215,9 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
 
         {/* Footer */}
         <div id="membership-modal-footer" className="p-4 sm:p-6 bg-slate-50 dark:bg-dark-950 border-t border-slate-200 dark:border-dark-750 flex items-center justify-between">
-          <span id="membership-modal-support-email" className="text-xs text-slate-500 dark:text-slate-400">Questions? admin@runnovascotia.ca</span>
+          <span id="membership-modal-support-email" className="text-xs text-slate-500 dark:text-slate-400">
+            Questions? {organizationContact.generalEmail}
+          </span>
           <button
             id="membership-modal-close-btn"
             onClick={onClose}

@@ -14,14 +14,19 @@ import { RnsDataProvider } from './context/RnsDataContext';
 // Code-split dynamic imports for production performance
 const EventModal = lazy(() => import('./components/EventModal'));
 const MembershipModal = lazy(() => import('./components/MembershipModal'));
+const MemberLookupModal = lazy(() => import('./components/MemberLookupModal'));
+const SubmissionModals = lazy(() => import('./components/SubmissionModals'));
 const CommunitySection = lazy(() => import('./components/CommunitySection'));
+const ResourcesSection = lazy(() => import('./components/ResourcesSection'));
 const SponsorsMarquee = lazy(() => import('./components/SponsorsMarquee'));
 
 export default function App() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
-  
+  const [isMemberLookupOpen, setIsMemberLookupOpen] = useState(false);
+  const [submissionModalMode, setSubmissionModalMode] = useState(null); // 'submit-race' | 'series-application' | 'contact' | null
+
   // Theme state: default to 'dark', or retrieve saved choice
   const [theme, setTheme] = useState(() => {
     try {
@@ -72,19 +77,23 @@ export default function App() {
   return (
     <RnsDataProvider>
     <div id="app-root" className="min-h-screen bg-slate-50 dark:bg-[#000000] text-slate-900 dark:text-slate-100 flex flex-col selection:bg-volt selection:text-black transition-colors duration-300">
-      
+
       {/* Navigation Header */}
-      <Navbar 
+      <Navbar
         theme={theme}
         onToggleTheme={toggleTheme}
         onOpenJoinModal={() => handleOpenJoinModal()}
         onExplorePerformance={handleExplorePerformance}
+        onOpenMemberLookup={() => setIsMemberLookupOpen(true)}
+        onOpenSubmitRace={() => setSubmissionModalMode('submit-race')}
+        onOpenSeriesApp={() => setSubmissionModalMode('series-application')}
+        onOpenContact={() => setSubmissionModalMode('contact')}
       />
 
       {/* Main Content Area */}
       <main id="main-content" className="flex-1">
-        {/* Athletic Hero Slider / Banner */}
-        <HeroBanner 
+        {/* Athletic Hero Banner */}
+        <HeroBanner
           onExploreRaces={handleScrollToEvents}
           onJoinClick={() => handleOpenJoinModal()}
           onSelectEvent={(event) => setSelectedEvent(event)}
@@ -96,56 +105,71 @@ export default function App() {
         {/* 4-Stat Impact Counters */}
         <StatsSection />
 
-        {/* About & Mission Section */}
-        <AboutSection 
+        {/* About, Mission & Official Governance PDFs */}
+        <AboutSection
           onJoinClick={() => handleOpenJoinModal()}
         />
 
         {/* Provincial Series Tabs (Road Race vs Performance vs Youth vs Points) */}
-        <SeriesTabs 
+        <SeriesTabs
           onExploreRaces={handleScrollToEvents}
           onExplorePerformance={handleExplorePerformance}
           onJoinClick={() => handleOpenJoinModal()}
         />
 
         {/* 2026/2027 Interactive Race Calendar & Filter */}
-        <EventExplorer 
+        <EventExplorer
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
           onSelectEvent={(event) => setSelectedEvent(event)}
           onJoinClick={() => handleOpenJoinModal()}
+          onOpenSubmitRace={() => setSubmissionModalMode('submit-race')}
         />
 
-        {/* Membership Tiers & Benefits */}
-        <MembershipPricing 
+        {/* Membership Tiers, Member # Lookup & Benefits */}
+        <MembershipPricing
           onSelectPlan={(plan) => handleOpenJoinModal(plan)}
+          onOpenMemberLookup={() => setIsMemberLookupOpen(true)}
         />
 
-        {/* Run Clubs, Board & Life Members */}
+        {/* Run Clubs, 2027 Board, Life Members & Running Organizations */}
         <Suspense fallback={<div className="py-16 text-center text-slate-400 font-athletic tracking-widest text-sm uppercase">Loading Community...</div>}>
           <CommunitySection />
         </Suspense>
 
-        {/* Sponsors & Partners Marquee */}
+        {/* Volunteer Hub, Race Directors, 2001–2026 Standings Archive & Year-End Celebration */}
+        <Suspense fallback={<div className="py-16 text-center text-slate-400 font-athletic tracking-widest text-sm uppercase">Loading Resources...</div>}>
+          <ResourcesSection
+            onOpenSubmitRace={() => setSubmissionModalMode('submit-race')}
+            onOpenSeriesApp={() => setSubmissionModalMode('series-application')}
+            onOpenContact={() => setSubmissionModalMode('contact')}
+          />
+        </Suspense>
+
+        {/* Sponsors & Partners Grid */}
         <Suspense fallback={null}>
           <SponsorsMarquee />
         </Suspense>
 
         {/* Call to Action Banner */}
-        <CtaBanner 
+        <CtaBanner
           onJoinClick={() => handleOpenJoinModal()}
         />
       </main>
 
       {/* Footer */}
-      <Footer 
+      <Footer
         onJoinClick={() => handleOpenJoinModal()}
+        onOpenMemberLookup={() => setIsMemberLookupOpen(true)}
+        onOpenSubmitRace={() => setSubmissionModalMode('submit-race')}
+        onOpenSeriesApp={() => setSubmissionModalMode('series-application')}
+        onOpenContact={() => setSubmissionModalMode('contact')}
       />
 
       {/* Interactive Modals (Code-Split / Loaded on Demand) */}
       <Suspense fallback={null}>
         {selectedEvent && (
-          <EventModal 
+          <EventModal
             event={selectedEvent}
             onClose={() => setSelectedEvent(null)}
             onJoinClick={() => handleOpenJoinModal()}
@@ -153,13 +177,29 @@ export default function App() {
         )}
 
         {isJoinModalOpen && (
-          <MembershipModal 
+          <MembershipModal
             plan={selectedPlan}
             isOpen={isJoinModalOpen}
             onClose={() => {
               setIsJoinModalOpen(false);
               setSelectedPlan(null);
             }}
+          />
+        )}
+
+        {isMemberLookupOpen && (
+          <MemberLookupModal
+            isOpen={isMemberLookupOpen}
+            onClose={() => setIsMemberLookupOpen(false)}
+            onJoinClick={() => handleOpenJoinModal()}
+          />
+        )}
+
+        {submissionModalMode && (
+          <SubmissionModals
+            mode={submissionModalMode}
+            onClose={() => setSubmissionModalMode(null)}
+            onSwitchMode={(nextMode) => setSubmissionModalMode(nextMode)}
           />
         )}
       </Suspense>

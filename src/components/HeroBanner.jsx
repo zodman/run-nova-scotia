@@ -290,7 +290,7 @@ export default function HeroBanner({ onExploreRaces, onJoinClick, onSelectEvent 
                   40
                 </div>
                 <div className="text-xs text-slate-600 dark:text-slate-300">
-                  <p className="font-medium text-slate-900 dark:text-white">1984 – 2026 & Beyond</p>
+                  <p className="font-medium text-slate-900 dark:text-white">1983 – 2026 &amp; Beyond</p>
                   <p className="text-slate-500 dark:text-slate-400">Celebrating four decades on the road</p>
                 </div>
               </div>

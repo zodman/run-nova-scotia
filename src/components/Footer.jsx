@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
-import { Mail, MapPin, ArrowRight, ShieldCheck, Send, ExternalLink } from 'lucide-react';
+import { Mail, MapPin, ShieldCheck, Send, ExternalLink } from 'lucide-react';
+import { organizationContact } from '../data/resourcesData';
 
-export default function Footer({ onJoinClick }) {
+export default function Footer({
+  onJoinClick,
+  onOpenMemberLookup,
+  onOpenSubmitRace,
+  onOpenSeriesApp,
+  onOpenContact
+}) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -17,17 +24,17 @@ export default function Footer({ onJoinClick }) {
     <footer id="footer-section" className="bg-slate-950 dark:bg-[#040b16] text-slate-400 border-t border-slate-800 dark:border-dark-800 pt-16 pb-10 relative transition-colors duration-300">
       <div id="contact" className="absolute -top-12" />
       <div id="footer-container" className="max-w-7xl mx-auto px-4 sm:px-8">
-        
+
         {/* Main Footer Grid */}
         <div id="footer-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-dark-800">
-          
+
           {/* Col 1: Brand & Mission */}
           <div id="footer-col-brand" className="lg:col-span-4 space-y-4">
             <a id="footer-logo-link" href="#" className="inline-block">
-              <img 
+              <img
                 id="footer-logo"
-                src="./images/rns-logo.png" 
-                alt="Run Nova Scotia" 
+                src="./images/rns-logo.png"
+                alt="Run Nova Scotia"
                 className="h-16 sm:h-20 w-auto object-contain"
                 onError={(e) => {
                   const img = e.currentTarget;
@@ -41,56 +48,82 @@ export default function Footer({ onJoinClick }) {
               />
             </a>
             <p id="footer-mission" className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-              Run Nova Scotia is a volunteer-led, non-profit society dedicated to promoting health, fitness, 
-              and camaraderie through the sport of road running since 1984.
+              Run Nova Scotia is a volunteer-led, non-profit division of Athletics Nova Scotia dedicated to promoting health, fitness,
+              and camaraderie through road running since 1983.
             </p>
-            <div id="footer-society-reg" className="pt-2 text-xs text-slate-500 font-mono">
-              Society Registration: #1181285
+            <div id="footer-society-reg" className="pt-1 text-xs text-slate-500 font-mono space-y-1">
+              <div>Society Registration: {organizationContact.societyNumber}</div>
+              <div>Mailing Only: {organizationContact.mailingAddress}</div>
             </div>
           </div>
 
-          {/* Col 2: Quick Links */}
+          {/* Col 2: Explore & Series */}
           <div id="footer-col-explore" className="lg:col-span-2 space-y-3">
             <h4 className="text-sm font-athletic font-bold uppercase tracking-wider text-white">
               Explore
             </h4>
             <ul id="footer-explore-links" className="space-y-2 text-xs sm:text-sm">
               <li><a id="footer-link-about" href="#about" className="hover:text-volt transition-colors">About Run NS</a></li>
-              <li><a id="footer-link-events" href="#events" className="hover:text-volt transition-colors">2026 Race Calendar</a></li>
-              <li><a id="footer-link-series-info" href="#series-info" className="hover:text-volt transition-colors">Road Race Series</a></li>
-              <li><a id="footer-link-performance" href="#series-info" className="hover:text-volt transition-colors">Performance Series</a></li>
-              <li><a id="footer-link-membership" href="#membership" className="hover:text-volt transition-colors">Membership Perks</a></li>
+              <li><a id="footer-link-events" href="#events" className="hover:text-volt transition-colors">Race Calendar</a></li>
+              <li><a id="footer-link-series-info" href="#series-info" className="hover:text-volt transition-colors">Road Race &amp; Performance</a></li>
+              <li><a id="footer-link-statistics" href="#statistics" className="hover:text-volt transition-colors">Standings &amp; Archive</a></li>
+              <li><a id="footer-link-celebration" href="#celebration" className="hover:text-volt transition-colors">Year-End Celebration</a></li>
+              <li>
+                <button type="button" onClick={onOpenMemberLookup} className="hover:text-volt transition-colors cursor-pointer text-left">
+                  Find Your Member #
+                </button>
+              </li>
             </ul>
           </div>
 
-          {/* Col 3: Programs & Community */}
+          {/* Col 3: Community & Race Directors */}
           <div id="footer-col-community" className="lg:col-span-3 space-y-3">
             <h4 className="text-sm font-athletic font-bold uppercase tracking-wider text-white">
-              Community & Series
+              Community &amp; Directors
             </h4>
             <ul id="footer-community-links" className="space-y-2 text-xs sm:text-sm">
-              <li><a id="footer-link-points" href="#series-info" className="hover:text-volt transition-colors">Points Accumulation Rules</a></li>
-              <li><a id="footer-link-youth" href="#clubs" className="hover:text-volt transition-colors">Youth Running Series</a></li>
               <li><a id="footer-link-clubs" href="#clubs" className="hover:text-volt transition-colors">Nova Scotia Run Clubs</a></li>
-              <li><a id="footer-link-board" href="#clubs" className="hover:text-volt transition-colors">Management Board</a></li>
-              <li><a id="footer-link-life-members" href="#clubs" className="hover:text-volt transition-colors">Honorary Life Members</a></li>
-              <li><a id="footer-link-sponsors" href="#sponsors" className="hover:text-volt transition-colors">Our Official Sponsors</a></li>
+              <li><a id="footer-link-board" href="#board" className="hover:text-volt transition-colors">2027 Management Board</a></li>
+              <li><a id="footer-link-life-members" href="#life-members" className="hover:text-volt transition-colors">Honorary Life Members</a></li>
+              <li><a id="footer-link-organizations" href="#organizations" className="hover:text-volt transition-colors">Running Organizations</a></li>
+              <li><a id="footer-link-race-directors" href="#race-directors" className="hover:text-volt transition-colors">Race Directors &amp; Guides</a></li>
+              <li>
+                <button type="button" onClick={onOpenSubmitRace} className="hover:text-volt transition-colors cursor-pointer text-left">
+                  Submit a Race to Calendar
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={onOpenSeriesApp} className="hover:text-volt transition-colors cursor-pointer text-left">
+                  Road Race Series Application
+                </button>
+              </li>
             </ul>
           </div>
 
-          {/* Col 4: Newsletter & Contact */}
+          {/* Col 4: Contact & Newsletter */}
           <div id="footer-col-newsletter" className="lg:col-span-3 space-y-3">
             <h4 className="text-sm font-athletic font-bold uppercase tracking-wider text-white">
-              Members Newsletter
+              Contact &amp; Updates
             </h4>
             <p id="footer-newsletter-desc" className="text-xs text-slate-400">
-              Get road race registration alerts, course updates, and provincial standings in your inbox.
+              Questions about membership, races, or volunteering? Reach out directly or sign up for member updates.
             </p>
+
+            {onOpenContact && (
+              <button
+                id="footer-open-contact-btn"
+                type="button"
+                onClick={onOpenContact}
+                className="w-full py-2.5 px-4 bg-volt hover:bg-[#e5d800] text-black font-athletic font-bold text-xs uppercase tracking-wider rounded-lg transition-colors cursor-pointer shadow"
+              >
+                Open Contact Form
+              </button>
+            )}
 
             {subscribed ? (
               <div id="footer-newsletter-success" className="p-3 bg-dark-850 border border-volt/40 rounded-lg text-xs text-volt font-medium flex items-center space-x-2">
                 <ShieldCheck className="w-4 h-4 text-volt flex-shrink-0" />
-                <span>Thank you! You are subscribed to Run NS updates.</span>
+                <span>Thanks! Note: official member newsletters are sent to registered Run NS members.</span>
               </div>
             ) : (
               <form id="footer-newsletter-form" onSubmit={handleSubscribe} className="relative mt-2">
@@ -106,7 +139,7 @@ export default function Footer({ onJoinClick }) {
                 <button
                   id="footer-newsletter-submit-btn"
                   type="submit"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-volt hover:bg-[#e5d800] text-black flex items-center justify-center transition-colors shadow"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-volt hover:bg-[#e5d800] text-black flex items-center justify-center transition-colors shadow cursor-pointer"
                   aria-label="Subscribe"
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -114,16 +147,16 @@ export default function Footer({ onJoinClick }) {
               </form>
             )}
 
-            <div id="footer-contact-info" className="pt-3 space-y-1.5 text-xs text-slate-400">
+            <div id="footer-contact-info" className="pt-2 space-y-1.5 text-xs text-slate-400">
               <div className="flex items-center space-x-2">
-                <Mail className="w-3.5 h-3.5 text-volt" />
-                <a id="footer-contact-email" href="mailto:admin@runnovascotia.ca" className="hover:text-white transition-colors">
-                  admin@runnovascotia.ca
+                <Mail className="w-3.5 h-3.5 text-volt shrink-0" />
+                <a id="footer-contact-email" href={`mailto:${organizationContact.generalEmail}`} className="hover:text-white transition-colors">
+                  {organizationContact.generalEmail}
                 </a>
               </div>
               <div className="flex items-center space-x-2">
-                <MapPin className="w-3.5 h-3.5 text-volt" />
-                <span id="footer-contact-location">Halifax / Dartmouth, Nova Scotia</span>
+                <MapPin className="w-3.5 h-3.5 text-volt shrink-0" />
+                <span id="footer-contact-location">5516 Spring Garden Rd, Halifax, NS</span>
               </div>
             </div>
           </div>
@@ -137,10 +170,10 @@ export default function Footer({ onJoinClick }) {
             <span className="hidden sm:inline text-slate-600">•</span>
             <span className="inline-flex items-center gap-1">
               <span>👟 Coded at a 4:30/km pace by</span>{' '}
-              <a 
+              <a
                 id="footer-attribution-andres"
-                href="https://www.strava.com/athletes/zodman" 
-                target="_blank" 
+                href="https://www.strava.com/athletes/zodman"
+                target="_blank"
                 rel="noopener noreferrer"
                 className="text-slate-300 hover:text-volt font-medium inline-flex items-center gap-1 transition-colors underline decoration-slate-600 hover:decoration-volt underline-offset-2 cursor-pointer"
                 title="Andres Vargas on Strava"
@@ -150,13 +183,17 @@ export default function Footer({ onJoinClick }) {
               </a>
             </span>
           </div>
-          <div id="footer-bottom-links" className="flex items-center space-x-6">
-            <a id="footer-link-constitution" href="#about" className="hover:text-slate-300 transition-colors">Constitution & By-Laws</a>
+          <div id="footer-bottom-links" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <a id="footer-link-constitution" href="./documents/2026-constitution.pdf" target="_blank" rel="noopener noreferrer" className="hover:text-slate-300 transition-colors">
+              2026 Constitution (PDF)
+            </a>
             <span>•</span>
-            <a id="footer-link-volunteer" href="#contact" className="hover:text-slate-300 transition-colors">Volunteer With Us</a>
+            <a id="footer-link-volunteer" href="#volunteer" className="hover:text-slate-300 transition-colors">
+              Volunteer With Us
+            </a>
             <span>•</span>
             <button id="footer-join-roster-btn" onClick={onJoinClick} className="text-volt hover:underline cursor-pointer">
-              Join the 2026/2027 Roster
+              Join Run Nova Scotia
             </button>
           </div>
         </div>

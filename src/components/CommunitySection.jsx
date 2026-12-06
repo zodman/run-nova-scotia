@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Users, MapPin, Calendar, ShieldCheck, Mail, ArrowRight, ExternalLink, Search, Clock, Phone, X, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Users, MapPin, Calendar, ShieldCheck, Mail, ArrowRight, ExternalLink, Search, Clock, Phone, X, Filter, ChevronLeft, ChevronRight, Globe } from 'lucide-react';
 import { useCommunity } from '../hooks/useCommunity';
+import { runningOrganizationsData } from '../data/resourcesData';
 
 export default function CommunitySection() {
   const { clubs: runClubsData, boardMembers: boardMembersData, lifeMembers } = useCommunity();
@@ -10,14 +11,16 @@ export default function CommunitySection() {
   const [currentPage, setCurrentPage] = useState(1);
   const CLUBS_PER_PAGE = 6;
 
-  // Sync hash routing (#board, #clubs, #life)
+  // Sync hash routing (#board, #clubs, #life, #life-members, #organizations)
   useEffect(() => {
     const handleHash = () => {
       const hash = window.location.hash;
       if (hash === '#board') {
         setActiveTab('board');
-      } else if (hash === '#life') {
+      } else if (hash === '#life' || hash === '#life-members') {
         setActiveTab('life');
+      } else if (hash === '#organizations') {
+        setActiveTab('organizations');
       } else if (hash === '#clubs') {
         setActiveTab('clubs');
       }
@@ -101,6 +104,8 @@ export default function CommunitySection() {
       <div id="clubs" className="absolute -top-12" />
       <div id="board" className="absolute -top-12" />
       <div id="life" className="absolute -top-12" />
+      <div id="life-members" className="absolute -top-12" />
+      <div id="organizations" className="absolute -top-12" />
       <div id="community-container" className="max-w-7xl mx-auto px-4 sm:px-8">
         
         {/* Section Header */}
@@ -154,6 +159,17 @@ export default function CommunitySection() {
               }`}
             >
               Honorary Life Members ({lifeMembers.length})
+            </button>
+            <button
+              id="community-tab-organizations"
+              onClick={() => setActiveTab('organizations')}
+              className={`px-5 py-2 rounded-lg font-athletic text-sm uppercase tracking-wider transition-all cursor-pointer ${
+                activeTab === 'organizations'
+                  ? 'bg-volt text-black font-bold shadow'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Running Organizations (14)
             </button>
           </div>
         </div>
@@ -440,46 +456,64 @@ export default function CommunitySection() {
           </div>
         )}
 
-        {/* View 2: Management Board */}
+        {/* View 2: Management Board (2027 Official Volunteer Board) */}
         {activeTab === 'board' && (
-          <div id="community-board-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {boardMembersData.map((member, idx) => (
-              <div 
-                key={idx}
-                id={`board-member-card-${idx + 1}`}
-                className="bg-white dark:bg-dark-850 border border-slate-200 dark:border-dark-750 rounded-2xl overflow-hidden group hover:border-ocean/60 dark:hover:border-volt/60 transition-all shadow-sm hover:shadow-md flex flex-col"
-              >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-dark-800">
-                  <img 
-                    src={member.image} 
-                    alt={member.name} 
-                    loading="lazy"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (img.dataset.fallbackApplied) return;
-                      img.dataset.fallbackApplied = '1';
-                      img.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=0284C7&color=CCFF00&size=512&font-size=0.33`;
-                    }}
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent pointer-events-none" />
-                  <div className="absolute bottom-3 left-4 bg-volt text-black text-[11px] font-athletic font-bold uppercase tracking-wider px-2.5 py-1 rounded shadow-md">
-                    {member.role}
+          <div className="space-y-6">
+            <div className="bg-white dark:bg-dark-850 border border-slate-200 dark:border-dark-750 rounded-2xl p-6 text-center max-w-3xl mx-auto">
+              <span className="text-xs uppercase font-athletic font-bold text-ocean dark:text-volt tracking-widest">
+                2027 Volunteer Board of Directors
+              </span>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5">
+                Run Nova Scotia is managed by a volunteer board made up of members, elected by members, meeting monthly across the province.
+              </p>
+            </div>
+            <div id="community-board-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {boardMembersData.map((member, idx) => {
+                const initials = member.name
+                  .split(/\s+/)
+                  .map((p) => p[0])
+                  .slice(0, 2)
+                  .join('')
+                  .toUpperCase();
+                return (
+                  <div
+                    key={idx}
+                    id={`board-member-card-${idx + 1}`}
+                    className="bg-white dark:bg-dark-850 border border-slate-200 dark:border-dark-750 rounded-2xl p-5 hover:border-ocean/60 dark:hover:border-volt/60 transition-all shadow-sm hover:shadow-md flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <span className="inline-block bg-volt text-black text-[10px] font-athletic font-bold uppercase tracking-wider px-2.5 py-0.5 rounded shadow-xs">
+                            {member.role}
+                          </span>
+                          <h4 className="text-lg font-athletic font-bold text-slate-900 dark:text-white uppercase tracking-wide pt-0.5">
+                            {member.name}
+                          </h4>
+                        </div>
+                        <div className="w-11 h-11 rounded-xl bg-ocean/10 dark:bg-volt/15 border border-ocean/25 dark:border-volt/30 flex items-center justify-center font-athletic font-bold text-sm text-ocean dark:text-volt shrink-0">
+                          {initials}
+                        </div>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        {member.bio}
+                      </p>
+                    </div>
+                    {member.email && (
+                      <div className="pt-3 border-t border-slate-100 dark:border-dark-750">
+                        <a
+                          href={`mailto:${member.email}`}
+                          className="inline-flex items-center space-x-1.5 text-xs font-mono text-ocean dark:text-volt hover:underline"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>{member.email}</span>
+                        </a>
+                      </div>
+                    )}
                   </div>
-                </div>
-
-                <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-lg font-athletic font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-                      {member.name}
-                    </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-1">
-                      {member.bio}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -494,8 +528,8 @@ export default function CommunitySection() {
                 Run Nova Scotia Life Members
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-2">
-                Honoring individuals whose lifelong volunteer service, competitive excellence, and selfless dedication 
-                laid the foundation for road racing in our province over four decades.
+                Life members are nominated by the membership and voted on by the management board based on their lasting
+                contributions to road running in Nova Scotia through participation, volunteer work, and advocacy.
               </p>
             </div>
 
@@ -518,6 +552,48 @@ export default function CommunitySection() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* View 4: Running Organizations Directory */}
+        {activeTab === 'organizations' && (
+          <div id="community-organizations-view" className="space-y-6">
+            {runningOrganizationsData.map((group) => (
+              <div
+                key={group.region}
+                className="bg-white dark:bg-dark-850 border border-slate-200 dark:border-dark-750 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm"
+              >
+                <div className="flex items-center space-x-2">
+                  <Globe className="w-4 h-4 text-ocean dark:text-volt" />
+                  <h3 className="text-lg font-athletic font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                    {group.region} Running Organizations
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {group.organizations.map((org) => (
+                    <a
+                      key={org.name}
+                      href={org.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-4 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-dark-900 dark:hover:bg-dark-800 border border-slate-200 dark:border-dark-750 hover:border-ocean dark:hover:border-volt flex items-start justify-between gap-3 transition-all group"
+                    >
+                      <div className="space-y-1">
+                        <div className="text-sm font-athletic font-bold uppercase text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">
+                          {org.name}
+                        </div>
+                        {org.desc && (
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
+                            {org.desc}
+                          </p>
+                        )}
+                      </div>
+                      <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-ocean dark:group-hover:text-volt shrink-0 mt-0.5" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
