@@ -33,3 +33,15 @@ Thumbs.db
 .env.production.local
 .gemini
 .cursor
+
+# PocketBase local runtime & binaries
+pocketbase/pb_data/
+pocketbase/pocketbase
+pocketbase/pocketbase.exe
+pocketbase/pb.log
+pocketbase/*.zip
+
+# Runtime uploads stored locally in public/uploads/
+public/uploads/*
+!public/uploads/.gitkeep
+!public/uploads/.htaccess

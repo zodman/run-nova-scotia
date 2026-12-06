@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, ShieldCheck, Shirt, Award, ArrowRight, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
-import { membershipPlans, membershipBenefitsList } from '../data/membershipData';
+import { useMembership } from '../hooks/useMembership';
 
 export default function MembershipPricing({ onSelectPlan }) {
+  const { plans: membershipPlans, benefits: membershipBenefitsList } = useMembership();
   const scrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);

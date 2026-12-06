@@ -10,8 +10,14 @@
   # RewriteCond %{HTTPS} off
   # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-  # 2. Single Page Application (SPA) Fallback
-  # If the requested resource does not exist as a physical file or directory,
+  # 2. Reverse Proxy PocketBase API & Admin UI (same-origin, zero CORS)
+  # PocketBase daemon runs locally on 127.0.0.1:8090 outside public_html/
+  RewriteRule ^api/(.*)$ http://127.0.0.1:8090/api/$1 [P,L,QSA]
+  RewriteRule ^_/(.*)$ http://127.0.0.1:8090/_/$1 [P,L,QSA]
+  RewriteRule ^_$ http://127.0.0.1:8090/_/ [P,L]
+
+  # 3. Single Page Application (SPA) Fallback
+  # If the requested resource does not exist as a physical file or directory (including /uploads),
   # route the request to index.html
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

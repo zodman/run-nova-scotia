@@ -1,33 +1,20 @@
 import React from 'react';
 import { Award, Calendar, Users, HeartHandshake } from 'lucide-react';
+import { useSiteSettings } from '../hooks/useSiteSettings';
+
+const STAT_ICON_MAP = {
+  Award,
+  Calendar,
+  Users,
+  HeartHandshake,
+};
 
 export default function StatsSection() {
-  const stats = [
-    {
-      value: "40+",
-      label: "Years of Road Running",
-      subtext: "Guiding runners since 1984",
-      icon: Award
-    },
-    {
-      value: "20+",
-      label: "Sanctioned Series Races",
-      subtext: "From 1-mile sprints to full marathons",
-      icon: Calendar
-    },
-    {
-      value: "3,500+",
-      label: "Annual Series Finishers",
-      subtext: "Across every Nova Scotia county",
-      icon: Users
-    },
-    {
-      value: "100%",
-      label: "Volunteer-Driven",
-      subtext: "By runners, for runners",
-      icon: HeartHandshake
-    }
-  ];
+  const { siteSettings } = useSiteSettings();
+  const stats = siteSettings.statsItems.map((item) => ({
+    ...item,
+    icon: typeof item.icon === 'string' ? (STAT_ICON_MAP[item.icon] || Award) : (item.icon || Award),
+  }));
 
   return (
     <section id="stats-section" className="bg-slate-50 dark:bg-[#081426] border-b border-slate-200 dark:border-dark-750 py-16 px-4 sm:px-8 relative transition-colors duration-300">

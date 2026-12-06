@@ -1,18 +1,9 @@
 import React from 'react';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export default function TickerMarquee() {
-  const items = [
-    "RUN NOVA SCOTIA",
-    "2026 ROAD RACE SERIES",
-    "40+ YEARS PROMOTING RUNNING",
-    "5K • 10K • HALF • MARATHON",
-    "YARMOUTH TO SYDNEY",
-    "SANCTIONED AGE-CLASS SCORING",
-    "ANNUAL MEMBER TECH SHIRT",
-    "BOSTON QUALIFIERS",
-    "YOUTH RUNNING SERIES",
-    "NON-PROFIT & 100% VOLUNTEER"
-  ];
+  const { siteSettings } = useSiteSettings();
+  const items = siteSettings.tickerItems;
 
   return (
     <div id="ticker-marquee-container" className="bg-volt text-black py-3.5 overflow-hidden select-none border-y-2 border-dark-950 relative z-20 shadow-[0_0_25px_rgba(254,240,0,0.3)]">

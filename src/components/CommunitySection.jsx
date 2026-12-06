@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Users, MapPin, Calendar, ShieldCheck, Mail, ArrowRight, ExternalLink, Search, Clock, Phone, X, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
-import { runClubsData, boardMembersData, lifeMembers } from '../data/communityData';
+import { useCommunity } from '../hooks/useCommunity';
 
 export default function CommunitySection() {
+  const { clubs: runClubsData, boardMembers: boardMembersData, lifeMembers } = useCommunity();
   const [activeTab, setActiveTab] = useState('clubs');
   const [selectedRegion, setSelectedRegion] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,7 +34,7 @@ export default function CommunitySection() {
       counts[club.region] = (counts[club.region] || 0) + 1;
     });
     return counts;
-  }, []);
+  }, [runClubsData]);
 
   const regions = [
     { key: 'ALL', label: 'All NS Clubs' },
@@ -58,7 +59,7 @@ export default function CommunitySection() {
         (club.tags && club.tags.some(t => t.toLowerCase().includes(query)));
       return matchesRegion && matchesQuery;
     });
-  }, [selectedRegion, searchQuery]);
+  }, [runClubsData, selectedRegion, searchQuery]);
 
   // Pagination calculations (6 clubs per page -> 2 rows of 3 on desktop)
   const totalPages = Math.ceil(filteredClubs.length / CLUBS_PER_PAGE) || 1;
@@ -454,8 +455,10 @@ export default function CommunitySection() {
                     alt={member.name} 
                     loading="lazy"
                     onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=0284C7&color=CCFF00&size=512&font-size=0.33`;
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied) return;
+                      img.dataset.fallbackApplied = '1';
+                      img.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=0284C7&color=CCFF00&size=512&font-size=0.33`;
                     }}
                     className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                   />

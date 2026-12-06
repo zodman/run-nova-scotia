@@ -1,7 +1,24 @@
 ---
 deployment:
   tasks:
-    # Set DEPLOYPATH to your cPanel document root
     # Replace 'YOUR_CPANEL_USER' with your actual cPanel username
-    - export DEPLOYPATH=/home/YOUR_CPANEL_USER/public_html/
-    - /bin/cp -R dist/* $DEPLOYPATH
+    - export CPANEL_HOME=/home/YOUR_CPANEL_USER
+    - export DEPLOYPATH=$CPANEL_HOME/public_html
+    - export PBPATH=$CPANEL_HOME/pocketbase
+
+    # 1. Deploy compiled Vite SPA (preserves public_html/uploads/)
+    - /bin/mkdir -p $DEPLOYPATH/uploads
+    - /bin/cp -R dist/* $DEPLOYPATH/
+    - /bin/cp dist/.htaccess $DEPLOYPATH/.htaccess
+    - /bin/cp public/uploads/.htaccess $DEPLOYPATH/uploads/.htaccess
+
+    # 2. Deploy PocketBase migrations, hooks, and watchdog outside public_html/
+    - /bin/mkdir -p $PBPATH/pb_migrations $PBPATH/pb_hooks $PBPATH/pb_data
+    - /bin/cp -R pocketbase/pb_migrations/* $PBPATH/pb_migrations/
+    - /bin/cp -R pocketbase/pb_hooks/* $PBPATH/pb_hooks/
+    - /bin/cp pocketbase/scripts/cpanel-watchdog.sh $PBPATH/cpanel-watchdog.sh
+    - /bin/chmod +x $PBPATH/cpanel-watchdog.sh
+
+    # 3. Ensure pb_data/storage symlinks to public_html/uploads & run migrations
+    - '[ -e "$PBPATH/pb_data/storage" ] || /bin/ln -s $DEPLOYPATH/uploads $PBPATH/pb_data/storage'
+    - '[ -x "$PBPATH/pocketbase" ] && $PBPATH/pocketbase migrate up --dir=$PBPATH/pb_data --migrationsDir=$PBPATH/pb_migrations || true'

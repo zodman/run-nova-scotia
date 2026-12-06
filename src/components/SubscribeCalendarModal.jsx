@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { Calendar, CalendarPlus, Download, ExternalLink, Check, Copy, X, RefreshCw } from 'lucide-react';
 import { getCalendarSubscriptionUrls, downloadAllEventsIcsFile } from '../utils/calendarUtils';
-import { eventsData } from '../data/eventsData';
+import { useEvents } from '../hooks/useEvents';
 
 export default function SubscribeCalendarModal({ isOpen, onClose }) {
   const [copied, setCopied] = useState(false);
+  const { events: eventsData, isPocketBaseLive } = useEvents();
 
   if (!isOpen) return null;
 
-  const { icsUrl, webcalUrl, googleSubscribeUrl, outlookSubscribeUrl, appleSubscribeUrl } = getCalendarSubscriptionUrls();
+  const { icsUrl, webcalUrl, googleSubscribeUrl, outlookSubscribeUrl, appleSubscribeUrl } =
+    getCalendarSubscriptionUrls({ usePocketBaseFeed: isPocketBaseLive });
 
   const handleCopyUrl = () => {
     if (navigator.clipboard) {

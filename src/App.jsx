@@ -9,6 +9,7 @@ import EventExplorer from './components/EventExplorer';
 import MembershipPricing from './components/MembershipPricing';
 import CtaBanner from './components/CtaBanner';
 import Footer from './components/Footer';
+import { RnsDataProvider } from './context/RnsDataContext';
 
 // Code-split dynamic imports for production performance
 const EventModal = lazy(() => import('./components/EventModal'));
@@ -69,6 +70,7 @@ export default function App() {
   };
 
   return (
+    <RnsDataProvider>
     <div id="app-root" className="min-h-screen bg-slate-50 dark:bg-[#000000] text-slate-900 dark:text-slate-100 flex flex-col selection:bg-volt selection:text-black transition-colors duration-300">
       
       {/* Navigation Header */}
@@ -138,7 +140,6 @@ export default function App() {
       {/* Footer */}
       <Footer 
         onJoinClick={() => handleOpenJoinModal()}
-        onOpenImportModal={() => setIsImportModalOpen(true)}
       />
 
       {/* Interactive Modals (Code-Split / Loaded on Demand) */}
@@ -164,5 +165,6 @@ export default function App() {
       </Suspense>
 
     </div>
+    </RnsDataProvider>
   );
 }

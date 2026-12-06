@@ -1,8 +1,12 @@
 import React, { useMemo, useRef, useEffect } from 'react';
 import { ChevronRight, Calendar, Award, ShieldCheck, Flame, ArrowUpRight, MapPin, ExternalLink, Car } from 'lucide-react';
-import { eventsData, isEventPending, getEventDaysDelta, getEventRelativeTime, addUtmParams } from '../data/eventsData';
+import { isEventPending, getEventDaysDelta, getEventRelativeTime, addUtmParams } from '../data/eventsData';
+import { useEvents } from '../hooks/useEvents';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export default function HeroBanner({ onExploreRaces, onJoinClick, onSelectEvent }) {
+  const { events: eventsData } = useEvents();
+  const { siteSettings } = useSiteSettings();
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -18,13 +22,20 @@ export default function HeroBanner({ onExploreRaces, onJoinClick, onSelectEvent 
     }
   }, []);
 
-  // Dynamically select the NEXT upcoming event from today
+  // Dynamically select featured event (if configured in PocketBase) or the NEXT upcoming event from today
   const nextEvent = useMemo(() => {
+    if (siteSettings.featuredEventId) {
+      const explicit = eventsData.find(e => e.pbId === siteSettings.featuredEventId || e.id === siteSettings.featuredEventId);
+      if (explicit) return explicit;
+    }
+    const flagged = eventsData.find(e => e.isFeatured && isEventPending(e.isoDate));
+    if (flagged) return flagged;
+
     const upcoming = eventsData
       .filter(e => isEventPending(e.isoDate))
       .sort((a, b) => new Date(a.isoDate) - new Date(b.isoDate));
     return upcoming.length > 0 ? upcoming[0] : eventsData[0];
-  }, []);
+  }, [eventsData, siteSettings.featuredEventId]);
 
   const daysDelta = nextEvent ? getEventDaysDelta(nextEvent.isoDate) : 0;
   return (
@@ -98,8 +109,10 @@ export default function HeroBanner({ onExploreRaces, onJoinClick, onSelectEvent 
                     title="Nova Scotia" 
                     className="inline-block h-4 sm:h-5 w-auto aspect-[2/1] object-cover rounded-xs shadow-xs border border-slate-300/80 dark:border-white/20 transition-all duration-200 hover:scale-115 cursor-help"
                     onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = "https://upload.wikimedia.org/wikipedia/commons/c/c0/Flag_of_Nova_Scotia.svg";
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied) return;
+                      img.dataset.fallbackApplied = '1';
+                      img.src = "https://upload.wikimedia.org/wikipedia/commons/c/c0/Flag_of_Nova_Scotia.svg";
                     }}
                   />
                   <img 
@@ -108,8 +121,10 @@ export default function HeroBanner({ onExploreRaces, onJoinClick, onSelectEvent 
                     title="Canada" 
                     className="inline-block h-4 sm:h-5 w-auto aspect-[2/1] object-cover rounded-xs shadow-xs border border-slate-300/80 dark:border-white/20 transition-all duration-200 hover:scale-115 cursor-help"
                     onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = "https://upload.wikimedia.org/wikipedia/commons/d/d9/Flag_of_Canada_%28Pantone%29.svg";
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied) return;
+                      img.dataset.fallbackApplied = '1';
+                      img.src = "https://upload.wikimedia.org/wikipedia/commons/d/d9/Flag_of_Canada_%28Pantone%29.svg";
                     }}
                   />
                 </span>.

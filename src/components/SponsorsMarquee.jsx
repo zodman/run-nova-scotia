@@ -1,8 +1,9 @@
 import React from 'react';
 import { ExternalLink, Globe } from 'lucide-react';
-import { sponsorsData } from '../data/sponsorsData';
+import { useSponsors } from '../hooks/useSponsors';
 
 export default function SponsorsMarquee() {
+  const { sponsors: sponsorsData } = useSponsors();
   return (
     <section id="sponsors-section" className="py-20 bg-white dark:bg-[#081324] relative overflow-hidden transition-colors duration-300">
       <div id="sponsors" className="absolute -top-12" />

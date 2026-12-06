@@ -5,6 +5,8 @@
  * for race participants across Nova Scotia.
  */
 
+import { getPocketBaseUrl } from '../lib/pocketbase';
+
 function formatIsoForCalendar(isoDate, isAllDay = false) {
   if (!isoDate) return '';
   const cleanDate = isoDate.replace(/-/g, '');
@@ -172,18 +174,28 @@ export function downloadAllEventsIcsFile(events = []) {
 }
 
 /**
- * Resolves feed and subscription URLs for auto-updating calendar integration
+ * Resolves feed and subscription URLs for auto-updating calendar integration.
+ * When PocketBase is live, points directly to the dynamic /api/events.ics hook;
+ * otherwise falls back to the build-time static events.ics snapshot.
  */
-export function getCalendarSubscriptionUrls() {
-  let origin = 'https://zodman.github.io';
-  let basePath = '/run-nova-scotia/';
+export function getCalendarSubscriptionUrls({ usePocketBaseFeed = false } = {}) {
+  let icsUrl;
 
-  if (typeof window !== 'undefined') {
-    origin = window.location.origin;
-    basePath = window.location.pathname.replace(/\/$/, '') + '/';
+  if (usePocketBaseFeed) {
+    const pbBase = getPocketBaseUrl();
+    icsUrl = pbBase ? `${pbBase}/api/events.ics` : '/api/events.ics';
+  } else {
+    let origin = 'https://zodman.github.io';
+    let basePath = '/run-nova-scotia/';
+
+    if (typeof window !== 'undefined') {
+      origin = window.location.origin;
+      basePath = window.location.pathname.replace(/\/$/, '') + '/';
+    }
+
+    icsUrl = `${origin}${basePath}events.ics`;
   }
 
-  const icsUrl = `${origin}${basePath}events.ics`;
   const webcalUrl = icsUrl.replace(/^https?:/, 'webcal:');
 
   return {

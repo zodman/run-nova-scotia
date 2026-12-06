@@ -49,6 +49,16 @@ export default defineConfig({
     port: 3000,
     host: true,
     open: false,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8090',
+        changeOrigin: true,
+      },
+      '/_': {
+        target: 'http://127.0.0.1:8090',
+        changeOrigin: true,
+      },
+    },
     watch: {
       usePolling: true,
       interval: 800

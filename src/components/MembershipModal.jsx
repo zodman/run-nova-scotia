@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import { X, ExternalLink, Mail, CheckCircle2, ShieldCheck, Shirt, CreditCard, Banknote, ArrowRight } from 'lucide-react';
+import { useMembership } from '../hooks/useMembership';
 
 export default function MembershipModal({ plan, isOpen, onClose }) {
-  if (!isOpen) return null;
-
   const [paymentMethod, setPaymentMethod] = useState('raceroster');
   const [shirtSize, setShirtSize] = useState('Unisex L');
+  const { racerosterUrl } = useMembership();
+
+  if (!isOpen) return null;
+
+  const registrationHref = plan?.racerosterUrl || racerosterUrl;
 
   return (
     <div id="membership-modal-backdrop" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
@@ -93,7 +97,7 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
               
               <a 
                 id="membership-raceroster-btn"
-                href="https://raceroster.com/events/2027/141052/2027-run-ns-annual-membership?utm_source=runnovascotia&utm_medium=referral&utm_campaign=membership_registration" 
+                href={registrationHref} 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="w-full py-3 bg-volt hover:bg-[#E5D800] text-black font-athletic font-bold text-sm uppercase tracking-wider rounded-lg transition-colors flex items-center justify-center space-x-2 shadow cursor-pointer"

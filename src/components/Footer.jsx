@@ -30,8 +30,13 @@ export default function Footer({ onJoinClick }) {
                 alt="Run Nova Scotia" 
                 className="h-16 sm:h-20 w-auto object-contain"
                 onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = "./images/rns-logo.png";
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallbackApplied) {
+                    img.dataset.fallbackApplied = '1';
+                    img.src = '/images/rns-logo.png';
+                  } else {
+                    img.style.display = 'none';
+                  }
                 }}
               />
             </a>

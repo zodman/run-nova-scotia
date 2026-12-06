@@ -16,7 +16,8 @@ import {
   Link,
   CalendarPlus
 } from 'lucide-react';
-import { eventsData, isEventPending, getEventDaysDelta, getEventRelativeTime, getEventRelativeTimeCompact, addUtmParams } from '../data/eventsData';
+import { isEventPending, getEventDaysDelta, getEventRelativeTime, getEventRelativeTimeCompact, addUtmParams } from '../data/eventsData';
+import { useEvents } from '../hooks/useEvents';
 import SubscribeCalendarModal from './SubscribeCalendarModal';
 
 export default function EventExplorer({ 
@@ -25,6 +26,7 @@ export default function EventExplorer({
   selectedCategory: externalCategory,
   onSelectCategory
 }) {
+  const { events: eventsData } = useEvents();
   const currentYear = String(new Date().getFullYear());
   const yearFilters = [
     { value: 'ALL', label: 'All Seasons' },
@@ -151,7 +153,7 @@ export default function EventExplorer({
       countNormal: normCount,
       countExtra: extCount
     };
-  }, [searchTerm, selectedDistance, selectedRegion, statusFilter, selectedYear, selectedCategory, selectedSource]);
+  }, [eventsData, searchTerm, selectedDistance, selectedRegion, statusFilter, selectedYear, selectedCategory, selectedSource]);
 
   // Display mode / Page size: 'ALL' shows complete calendar without truncation, or 12 / 24 per page
   const [pageSize, setPageSize] = useState('ALL');

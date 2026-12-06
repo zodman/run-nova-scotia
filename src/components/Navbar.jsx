@@ -63,9 +63,14 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 40);
+      setIsScrolled((prev) => {
+        if (window.scrollY > 50) return true;
+        if (window.scrollY < 20) return false;
+        return prev;
+      });
     };
-    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -235,10 +240,10 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
       </div>
 
       {/* Main sticky navigation header */}
-      <header id="main-header" className={`sticky top-0 z-40 transition-all duration-300 ${
+      <header id="main-header" className={`sticky top-0 z-40 transition-colors duration-200 py-3.5 ${
         isScrolled 
-          ? 'bg-white/95 dark:bg-[#040b16]/95 backdrop-blur-md shadow-md dark:shadow-2xl py-3 border-b border-slate-200 dark:border-dark-700/80' 
-          : 'bg-white/90 dark:bg-[#040b16] backdrop-blur-sm py-4 border-b border-slate-200/80 dark:border-dark-800'
+          ? 'bg-white/95 dark:bg-[#040b16]/95 backdrop-blur-md shadow-md dark:shadow-2xl border-b border-slate-200 dark:border-dark-700/80' 
+          : 'bg-white/90 dark:bg-[#040b16] backdrop-blur-sm border-b border-slate-200/80 dark:border-dark-800'
       }`}>
         <div id="navbar-container" className="max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between">
           
@@ -250,8 +255,13 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                 alt="Run Nova Scotia" 
                 className="h-14 sm:h-16 md:h-18 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
                 onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = "./images/rns-logo.png";
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallbackApplied) {
+                    img.dataset.fallbackApplied = '1';
+                    img.src = '/images/rns-logo.png';
+                  } else {
+                    img.style.display = 'none';
+                  }
                 }}
               />
               <span className="sr-only">Run Nova Scotia</span>
