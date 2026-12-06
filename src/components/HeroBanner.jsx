@@ -192,9 +192,17 @@ export default function HeroBanner({ onExploreRaces, onJoinClick, onSelectEvent 
                     {nextEvent.name}
                   </h3>
                 </div>
-                <div id="hero-featured-badge" className="w-12 h-12 rounded-xl bg-volt/20 dark:bg-volt/10 border border-volt/50 dark:border-volt/40 flex flex-col items-center justify-center text-slate-900 dark:text-volt font-bold text-xs flex-shrink-0 ml-2">
-                  <span className="text-[10px] uppercase font-mono font-normal text-slate-500 dark:text-slate-300">Days</span>
-                  <span className="font-athletic text-base font-extrabold text-black dark:text-volt leading-none">{daysDelta}d</span>
+                <div id="hero-featured-badge" className="min-w-12 h-12 px-2 rounded-xl bg-volt/20 dark:bg-volt/10 border border-volt/50 dark:border-volt/40 flex flex-col items-center justify-center text-slate-900 dark:text-volt font-bold text-xs flex-shrink-0 ml-2">
+                  {daysDelta === 0 ? (
+                    <span className="font-athletic text-sm font-extrabold uppercase text-black dark:text-volt leading-none">
+                      Today!
+                    </span>
+                  ) : (
+                    <>
+                      <span className="text-[10px] uppercase font-mono font-normal text-slate-500 dark:text-slate-300">Days</span>
+                      <span className="font-athletic text-base font-extrabold text-black dark:text-volt leading-none">{daysDelta}d</span>
+                    </>
+                  )}
                 </div>
               </div>
 
