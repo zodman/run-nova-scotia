@@ -1955,7 +1955,7 @@ export function getEventRelativeTimeCompact(isoDate) {
   const days = getEventDaysDelta(isoDate);
 
   if (days < 0) return 'Past Event';
-  if (days === 0) return 'Today';
+  if (days === 0) return 'Today!';
   if (days === 1) return 'Tomorrow';
   if (days === 2) return 'In 2 days';
   if (days < 7) return `In ${days} days`;

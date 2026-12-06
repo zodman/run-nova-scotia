@@ -47,7 +47,7 @@ export default function EventModal({ event, onClose, onJoinClick }) {
               <span className={`px-2 py-0.5 rounded font-bold ${
                 pending ? 'bg-volt text-black' : 'bg-black/80 text-slate-300 border border-dark-600'
               }`}>
-                {pending ? (daysDelta === 0 ? 'Today' : `Pending • ${getEventRelativeTime(event.isoDate)}`) : 'Completed / Past Event'}
+                {pending ? (daysDelta === 0 ? 'Today!' : `Pending • ${getEventRelativeTime(event.isoDate)}`) : 'Completed / Past Event'}
               </span>
             </div>
             <h2 id="event-modal-title" className="text-2xl sm:text-3xl font-athletic font-bold uppercase text-white tracking-wide flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
