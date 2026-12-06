@@ -19,6 +19,8 @@ import {
   Clock
 } from 'lucide-react';
 
+import { eventsData } from '../data/eventsData';
+
 // ============================================================================
 // Amazon Mega Dropdown Directional Aiming Algorithm (Ben Kamens / Amazon technique)
 // Source: https://bjk5.com/post/44698559168/breaking-down-amazons-mega-dropdown
@@ -52,7 +54,17 @@ function isAimingAtMenu(pCurr, pPrev, rect) {
   );
 }
 
-export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal, onSelectRaceFilter, onExplorePerformance }) {
+export default function Navbar({
+  theme = 'dark',
+  onToggleTheme,
+  onOpenJoinModal,
+  onSelectRaceFilter,
+  onExplorePerformance,
+  onOpenMemberLookup,
+  onOpenSubmitRace,
+  onOpenSeriesApp,
+  onOpenContact
+}) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
@@ -169,7 +181,7 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
           </div>
 
           <div id="top-bar-right" className="flex items-center space-x-5 text-slate-400">
-            <span id="top-bar-tagline" className="hidden lg:inline">Nova Scotia's Road Running Association Since 1984</span>
+            <span id="top-bar-tagline" className="hidden lg:inline">Nova Scotia's Road Running Association Since 1983</span>
             <span className="text-dark-600 hidden lg:inline">•</span>
             
             {/* Social Media Links */}
@@ -218,7 +230,7 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
 
               <a 
                 id="top-social-strava"
-                href="https://www.strava.com/clubs/runnovascotia" 
+                href="https://www.strava.com/clubs/runns" 
                 target="_blank" 
                 rel="noopener noreferrer"
                 title="Join Run Nova Scotia on Strava"
@@ -300,6 +312,18 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                     <div className="font-semibold text-sm text-slate-900 dark:text-white">About Run Nova Scotia</div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">Our mission, 40-year history, and community</div>
                   </a>
+                  <button
+                    id="nav-link-about-member-lookup"
+                    type="button"
+                    onClick={() => {
+                      setActiveDropdown(null);
+                      if (onOpenMemberLookup) onOpenMemberLookup();
+                    }}
+                    className="w-full text-left block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors cursor-pointer"
+                  >
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Find Your Member #</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Search the official Run NS roster</div>
+                  </button>
                   <a 
                     id="nav-link-about-board" 
                     href="#board" 
@@ -307,7 +331,7 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                     className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
                   >
                     <div className="font-semibold text-sm text-slate-900 dark:text-white">Management Board</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">Volunteer leadership and directors</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">2027 volunteer leadership &amp; directors</div>
                   </a>
                   <a 
                     id="nav-link-about-life-members" 
@@ -316,7 +340,16 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                     className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
                   >
                     <div className="font-semibold text-sm text-slate-900 dark:text-white">Honorary Life Members</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">Celebrating 40 years of provincial pioneers</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Celebrating 40+ years of provincial pioneers</div>
+                  </a>
+                  <a 
+                    id="nav-link-about-organizations" 
+                    href="#organizations" 
+                    onClick={() => setActiveDropdown(null)}
+                    className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Running Organizations</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">NS, Canadian &amp; global athletics bodies</div>
                   </a>
                   <a 
                     id="nav-link-about-sponsors" 
@@ -324,7 +357,7 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                     onClick={() => setActiveDropdown(null)}
                     className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
                   >
-                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Official Sponsors & Partners</div>
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Official Sponsors &amp; Partners</div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">Supporting athletes and local road races</div>
                   </a>
                 </div>
@@ -373,7 +406,7 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                       onClick={() => setActiveDropdown(null)}
                       className="text-xs font-athletic font-bold uppercase tracking-wider text-ocean dark:text-volt hover:underline flex items-center space-x-1 cursor-pointer"
                     >
-                      <span>Explore All 29 Races</span>
+                      <span>Explore All {eventsData.length} Races</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </a>
                   </div>
@@ -445,31 +478,24 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                         </li>
                         <li>
                           <a
-                            href="https://runnovascotia.ca/performance-series/"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href="#series-info"
                             onClick={() => setActiveDropdown(null)}
                             className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors"
                           >
-                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt flex items-center space-x-1">
-                              <span>Official Scoring Rules</span>
-                              <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">
+                              Scoring Rules &amp; Prizes
                             </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Combined Gun Time competition</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Gun Time &amp; $650–$200 purse</div>
                           </a>
                         </li>
                         <li>
                           <a
-                            href="#events"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setActiveDropdown(null);
-                              if (onExplorePerformance) onExplorePerformance();
-                            }}
+                            href="#statistics"
+                            onClick={() => setActiveDropdown(null)}
                             className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors cursor-pointer"
                           >
-                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Cash Prizes & Trophies</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Awarded at annual banquet</div>
+                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Live &amp; Past Standings</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">2001–2026 statistics archive</div>
                           </a>
                         </li>
                       </ul>
@@ -485,79 +511,80 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                         <li>
                           <a
                             id="nav-link-races-youth"
-                            href="#clubs"
+                            href="#series-info"
                             onClick={() => setActiveDropdown(null)}
                             className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors"
                           >
                             <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Youth Running Series</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Under-18 provincial division</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">0.5K–2.2K youth events since 1996</div>
                           </a>
                         </li>
                         <li>
                           <a
-                            href="#events"
+                            href="#volunteer"
                             onClick={() => setActiveDropdown(null)}
                             className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors"
                           >
-                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Novelty & Fun Runs</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Polar Bear Dip, Beer Run</div>
+                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Volunteer With Us</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Earn up to 60 series points</div>
                           </a>
                         </li>
                         <li>
                           <a
-                            href="#events"
+                            href="#celebration"
                             onClick={() => setActiveDropdown(null)}
                             className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors"
                           >
-                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Awards Celebration</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Dartmouth Yacht Club gala</div>
+                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Year-End Celebration</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Awards, fun run &amp; silent auction</div>
                           </a>
                         </li>
                       </ul>
                     </div>
 
-                    {/* Column 4: Timing & Racer Resources */}
+                    {/* Column 4: Race Directors & Tools */}
                     <div className="space-y-3">
                       <h4 className="text-xs uppercase font-athletic font-bold tracking-wider text-ocean dark:text-volt flex items-center space-x-1.5">
                         <Zap className="w-3.5 h-3.5" />
-                        <span>Timing & Points</span>
+                        <span>Race Directors</span>
                       </h4>
                       <ul className="space-y-2 text-xs">
                         <li>
                           <a
-                            id="nav-link-races-points"
-                            href="#series-info"
+                            id="nav-link-races-directors"
+                            href="#race-directors"
                             onClick={() => setActiveDropdown(null)}
                             className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors"
                           >
-                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Points Accumulation</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Best 7 sanctioned races count</div>
+                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Guides &amp; Downloads</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Waivers, measurers &amp; contracts</div>
                           </a>
                         </li>
                         <li>
-                          <a
-                            href="https://atlanticchip.ca/events/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => setActiveDropdown(null)}
-                            className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors"
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveDropdown(null);
+                              if (onOpenSubmitRace) onOpenSubmitRace();
+                            }}
+                            className="w-full text-left group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors cursor-pointer"
                           >
-                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt flex items-center space-x-1">
-                              <span>Atlantic Chip Timing</span>
-                              <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                            </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Live chip results & rankings</div>
-                          </a>
+                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Submit a Race</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Add to the NS events calendar</div>
+                          </button>
                         </li>
                         <li>
-                          <a
-                            href="#membership"
-                            onClick={() => setActiveDropdown(null)}
-                            className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors"
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveDropdown(null);
+                              if (onOpenSeriesApp) onOpenSeriesApp();
+                            }}
+                            className="w-full text-left group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors cursor-pointer"
                           >
-                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Member Race Discounts</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Save 5%+ on race entries</div>
-                          </a>
+                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Series Application</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Apply for Road Race Series</div>
+                          </button>
                         </li>
                       </ul>
                     </div>
@@ -567,7 +594,7 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                   <div className="mt-6 pt-4 border-t border-slate-200 dark:border-dark-800 bg-slate-50/80 dark:bg-dark-900/60 rounded-xl p-3 flex items-center justify-between">
                     <div className="flex items-center space-x-2 text-xs text-slate-600 dark:text-slate-400">
                       <ShieldCheck className="w-4 h-4 text-ocean dark:text-volt flex-shrink-0" />
-                      <span>Official Governing Road Running Association of Nova Scotia since 1984</span>
+                      <span>Official Governing Road Running Association of Nova Scotia since 1983</span>
                     </div>
                     <button
                       onClick={() => {
@@ -591,13 +618,94 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
               Membership
             </a>
 
-            <a id="nav-link-clubs" href="#clubs" className="text-sm font-semibold tracking-wider uppercase text-slate-800 hover:text-ocean dark:text-slate-200 dark:hover:text-volt transition-colors py-2">
-              Run Clubs
-            </a>
+            {/* Community & Resources Dropdown (Protected by Amazon Menu-Aim, same style as About) */}
+            <div
+              id="nav-dropdown-community"
+              className="relative"
+              onMouseEnter={() => handleNavTriggerEnter('community')}
+              onMouseLeave={handleNavTriggerLeave}
+            >
+              <button
+                id="nav-btn-community"
+                onClick={() => toggleDropdown('community')}
+                className={`flex items-center space-x-1.5 text-sm font-semibold tracking-wider uppercase transition-colors py-2 cursor-pointer ${
+                  activeDropdown === 'community'
+                    ? 'text-ocean dark:text-volt'
+                    : 'text-slate-800 hover:text-ocean dark:text-slate-200 dark:hover:text-volt'
+                }`}
+              >
+                <span>Community</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === 'community' ? 'rotate-180 text-ocean dark:text-volt' : ''}`} />
+              </button>
 
-            <a id="nav-link-contact" href="#contact" className="text-sm font-semibold tracking-wider uppercase text-slate-800 hover:text-ocean dark:text-slate-200 dark:hover:text-volt transition-colors py-2">
-              Contact
-            </a>
+              {activeDropdown === 'community' && (
+                <div
+                  ref={activeMenuPanelRef}
+                  id="nav-menu-community-dropdown"
+                  onMouseEnter={handleDropdownEnter}
+                  onMouseLeave={handleDropdownLeave}
+                  className="absolute right-0 top-full mt-2 w-72 bg-white dark:bg-[#0c121d] border border-slate-200 dark:border-dark-700 rounded-2xl shadow-2xl p-3 z-50 animate-fadeIn space-y-1.5 backdrop-blur-md"
+                >
+                  <a
+                    id="nav-link-clubs"
+                    href="#clubs"
+                    onClick={() => setActiveDropdown(null)}
+                    className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Nova Scotia Run Clubs</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Local running packs &amp; weekly schedules</div>
+                  </a>
+                  <a
+                    id="nav-link-volunteer"
+                    href="#volunteer"
+                    onClick={() => setActiveDropdown(null)}
+                    className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Volunteer With Us</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Event shifts &amp; 60 series volunteer points</div>
+                  </a>
+                  <a
+                    id="nav-link-resources"
+                    href="#race-directors"
+                    onClick={() => setActiveDropdown(null)}
+                    className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Race Directors &amp; Resources</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Guides, waivers, course measurers &amp; forms</div>
+                  </a>
+                  <a
+                    id="nav-link-statistics"
+                    href="#statistics"
+                    onClick={() => setActiveDropdown(null)}
+                    className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Standings &amp; Archive</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">2026 live standings &amp; 2001–2025 results</div>
+                  </a>
+                  <a
+                    id="nav-link-celebration"
+                    href="#celebration"
+                    onClick={() => setActiveDropdown(null)}
+                    className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Year-End Celebration</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Annual awards, fun run &amp; silent auction</div>
+                  </a>
+                  <button
+                    id="nav-link-contact"
+                    type="button"
+                    onClick={() => {
+                      setActiveDropdown(null);
+                      if (onOpenContact) onOpenContact();
+                    }}
+                    className="w-full text-left block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors cursor-pointer"
+                  >
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white">Contact Us</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Send an inquiry or view mailing address</div>
+                  </button>
+                </div>
+              )}
+            </div>
           </nav>
 
           {/* Action CTAs */}
@@ -708,13 +816,35 @@ export default function Navbar({ theme = 'dark', onToggleTheme, onOpenJoinModal,
                 Nova Scotia Run Clubs
               </a>
               <a 
-                id="mobile-link-contact"
-                href="#contact" 
+                id="mobile-link-resources"
+                href="#resources" 
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-lg font-athletic tracking-wider uppercase text-slate-800 dark:text-slate-200 hover:text-ocean dark:hover:text-volt"
               >
-                Contact & Volunteer
+                Volunteer, Race Directors &amp; Stats
               </a>
+              <button
+                id="mobile-link-member-lookup"
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  if (onOpenMemberLookup) onOpenMemberLookup();
+                }}
+                className="text-left text-lg font-athletic tracking-wider uppercase text-slate-800 dark:text-slate-200 hover:text-ocean dark:hover:text-volt cursor-pointer"
+              >
+                Find Your Member #
+              </button>
+              <button
+                id="mobile-link-contact"
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  if (onOpenContact) onOpenContact();
+                }}
+                className="text-left text-lg font-athletic tracking-wider uppercase text-slate-800 dark:text-slate-200 hover:text-ocean dark:hover:text-volt cursor-pointer"
+              >
+                Contact Us
+              </button>
 
               <div id="mobile-join-btn-wrapper" className="pt-4 border-t border-dark-700">
                 <button

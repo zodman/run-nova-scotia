@@ -14,7 +14,8 @@ import {
   Layers,
   Car,
   Link,
-  CalendarPlus
+  CalendarPlus,
+  PlusCircle
 } from 'lucide-react';
 import { eventsData, isEventPending, getEventDaysDelta, getEventRelativeTime, getEventRelativeTimeCompact, addUtmParams } from '../data/eventsData';
 import SubscribeCalendarModal from './SubscribeCalendarModal';
@@ -22,6 +23,7 @@ import SubscribeCalendarModal from './SubscribeCalendarModal';
 export default function EventExplorer({ 
   onSelectEvent, 
   onJoinClick,
+  onOpenSubmitRace,
   selectedCategory: externalCategory,
   onSelectCategory
 }) {
@@ -224,11 +226,21 @@ export default function EventExplorer({
               id="btn-subscribe-calendar"
               onClick={() => setIsSubscribeModalOpen(true)}
               className="px-3.5 py-1.5 bg-volt hover:bg-[#e5d800] text-black border border-volt rounded-lg flex items-center space-x-1.5 font-bold shadow-sm transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
-              title="Subscribe to all 67 races with automatic live updates in Google, Apple, or Outlook"
+              title={`Subscribe to all ${eventsData.length} races with automatic live updates in Google, Apple, or Outlook`}
             >
               <CalendarPlus className="w-3.5 h-3.5 text-black" />
-              <span>Subscribe to All Races (Live Feed)</span>
+              <span>Subscribe to All Races</span>
             </button>
+            {onOpenSubmitRace && (
+              <button
+                id="btn-events-submit-race"
+                onClick={onOpenSubmitRace}
+                className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-dark-800 dark:hover:bg-dark-700 text-white border border-slate-700 dark:border-dark-600 rounded-lg flex items-center space-x-1.5 font-bold shadow-sm transition-all cursor-pointer"
+              >
+                <PlusCircle className="w-3.5 h-3.5 text-volt" />
+                <span>Submit a Race</span>
+              </button>
+            )}
             <span id="badge-total-count" className="px-3 py-1.5 bg-slate-100 dark:bg-dark-800 text-slate-900 dark:text-white border border-slate-200 dark:border-dark-700 rounded-lg flex items-center space-x-1.5 font-bold shadow-sm">
               <span>{eventsData.length} Total Races</span>
             </span>

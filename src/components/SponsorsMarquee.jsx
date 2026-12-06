@@ -19,30 +19,26 @@ export default function SponsorsMarquee() {
           <p id="sponsors-description" className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
             Special thanks to our generous corporate sponsors, healthcare partners, timing technicians, and local businesses powering every mile of the Road Race &amp; Performance Series across Nova Scotia.
           </p>
-          <div className="pt-2">
-            <a 
-              id="sponsors-directory-link"
-              href="https://runnovascotia.ca/our-sponsors/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center space-x-1.5 text-xs font-athletic uppercase tracking-wider font-semibold text-ocean hover:text-ocean-dark dark:text-volt dark:hover:text-[#e5d800] transition-colors"
-            >
-              <span>View Official Run Nova Scotia Sponsors Directory</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
         </div>
 
         {/* Sponsors Grid */}
         <div id="sponsors-grid" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
           {sponsorsData.map((sponsor, idx) => {
+            const isExternal = sponsor.website && sponsor.website.startsWith('http');
             const CardWrapper = sponsor.website ? 'a' : 'div';
-            const wrapperProps = sponsor.website ? {
-              href: sponsor.website,
-              target: '_blank',
-              rel: 'noopener noreferrer',
-              title: `Visit ${sponsor.name} website`
-            } : {};
+            const wrapperProps = sponsor.website
+              ? isExternal
+                ? {
+                    href: sponsor.website,
+                    target: '_blank',
+                    rel: 'noopener noreferrer',
+                    title: `Visit ${sponsor.name} website`
+                  }
+                : {
+                    href: sponsor.website,
+                    title: `View ${sponsor.name}`
+                  }
+              : {};
 
             return (
               <CardWrapper

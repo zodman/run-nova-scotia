@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Check, ShieldCheck, Shirt, Award, ArrowRight, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ShieldCheck, Shirt, Award, ArrowRight, Zap, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { membershipPlans, membershipBenefitsList } from '../data/membershipData';
 
-export default function MembershipPricing({ onSelectPlan }) {
+export default function MembershipPricing({ onSelectPlan, onOpenMemberLookup }) {
   const scrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -49,8 +49,20 @@ export default function MembershipPricing({ onSelectPlan }) {
           </h2>
           <p id="pricing-subtitle" className="text-slate-600 dark:text-slate-400 text-sm sm:text-base">
             Open to all comers — whether you are an individual runner, active family, or senior master. 
-            All amounts include mandatory fees and provide complete Road Race & Performance Series perks.
+            All amounts include mandatory fees and provide complete Road Race &amp; Performance Series perks.
           </p>
+          {onOpenMemberLookup && (
+            <div className="pt-2">
+              <button
+                id="pricing-find-member-btn"
+                onClick={onOpenMemberLookup}
+                className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-slate-100 hover:bg-volt hover:text-black dark:bg-dark-800 dark:hover:bg-volt dark:hover:text-black text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-dark-700 text-xs font-athletic font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-sm"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Already a Member? Find Your Member #</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Carousel Container with Left & Right Navigation Buttons */}

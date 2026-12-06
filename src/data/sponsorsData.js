@@ -3,6 +3,17 @@
 
 export const sponsorsData = [
   {
+    id: "acadia-broadcasting",
+    name: "Acadia Broadcasting",
+    tier: "Media Partner",
+    category: "Maritime Radio & Digital Media",
+    location: "Atlantic Canada",
+    logo: "./images/sponsors/acadia-broadcasting.png",
+    remoteLogo: "https://runnovascotia.ca/wp-content/uploads/2025/04/AcadiaBroadcasting.png",
+    website: "https://acadiabroadcasting.ca/",
+    description: "Connecting local communities across the Maritimes through radio, news, and event promotion."
+  },
+  {
     id: "aerobics-first",
     name: "Aerobics First",
     tier: "Title Partner",
@@ -58,6 +69,17 @@ export const sponsorsData = [
     description: "Comprehensive physical therapy, sports injury rehabilitation, and athletic recovery services across NS."
   },
   {
+    id: "clayton-orthodontics",
+    name: "Clayton Orthodontics",
+    tier: "Community Partner",
+    category: "Orthodontic Care & Family Health",
+    location: "Halifax, NS",
+    logo: "./images/sponsors/clayton-orthodontics.jpg",
+    remoteLogo: "https://runnovascotia.ca/wp-content/uploads/2025/04/ClaytonOrthodontics-300x140.jpg",
+    website: "https://www.claytonorthodontics.com/site/home",
+    description: "Proud local supporter of Nova Scotia runners, families, and healthy active communities."
+  },
+  {
     id: "dr-jeff-ratushny",
     name: "Dr. Jeff Ratushny",
     tier: "Series Title Sponsor",
@@ -65,7 +87,7 @@ export const sponsorsData = [
     location: "Nova Scotia",
     logo: "./images/sponsors/dr-jeff-ratushny.png",
     remoteLogo: "https://runnovascotia.ca/wp-content/uploads/2023/04/jeff-ratushny-logo-01.png",
-    website: "https://runnovascotia.ca/performance-series/",
+    website: "#series-info",
     description: "Proud patron of the Dr. Jeff Ratushny Performance Series recognizing road running excellence."
   },
   {
@@ -145,17 +167,4 @@ export const sponsorsData = [
     website: "https://whalesong.ca/",
     description: "Creative multimedia, music production, and audio engineering capturing community stories."
   }
-];
-
-export const mockMembers = [
-  { id: "RNS-1042", name: "Alex MacKenzie", city: "Halifax", status: "Active Member (2026)", ageGroup: "M 35-39", racesCompleted: 6 },
-  { id: "RNS-0881", name: "Sarah Campbell", city: "Dartmouth", status: "Active Member (2026)", ageGroup: "F 40-44", racesCompleted: 8 },
-  { id: "RNS-2190", name: "David Chen", city: "Bedford", status: "Active Member (2026)", ageGroup: "M 45-49", racesCompleted: 4 },
-  { id: "RNS-0312", name: "Denise LeBlanc", city: "Lunenburg", status: "Active Member (2026)", ageGroup: "F 50-54", racesCompleted: 9 },
-  { id: "RNS-0044", name: "John Hayward", city: "Wolfville", status: "Perpetual Life Member", ageGroup: "M 70+", racesCompleted: 12 },
-  { id: "RNS-1520", name: "Emily Cormier", city: "Sydney", status: "Active Member (2026)", ageGroup: "F 25-29", racesCompleted: 5 },
-  { id: "RNS-0955", name: "Michael Fraser", city: "Truro", status: "Active Member (2026)", ageGroup: "M 60-64", racesCompleted: 7 },
-  { id: "RNS-1833", name: "Jessica Taylor", city: "New Glasgow", status: "Active Member (2026)", ageGroup: "F 30-34", racesCompleted: 3 },
-  { id: "RNS-0721", name: "Robert Beazley", city: "Hantsport", status: "Active Member (2026)", ageGroup: "M 55-59", racesCompleted: 11 },
-  { id: "RNS-2401", name: "Hannah Murphy", city: "Barrington", status: "Active Member (2026)", ageGroup: "F 35-39", racesCompleted: 5 }
 ];
