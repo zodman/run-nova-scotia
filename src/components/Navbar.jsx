@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import { eventsData } from '../data/eventsData';
+import { getCurrentYear, getActiveSeasonYear, formatTodayDate } from '../utils/seasonUtils';
 
 // ============================================================================
 // Amazon Mega Dropdown Directional Aiming Algorithm (Ben Kamens / Amazon technique)
@@ -65,6 +66,9 @@ export default function Navbar({
   onOpenSeriesApp,
   onOpenContact
 }) {
+  const currentYear = getCurrentYear();
+  const activeSeasonYear = getActiveSeasonYear();
+  const todayLabel = formatTodayDate();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
@@ -170,19 +174,28 @@ export default function Navbar({
               id="top-bar-announcement-link"
               href="#events" 
               className="flex items-center space-x-1.5 hover:text-volt transition-colors cursor-pointer group"
-              title="Explore 2026 Road Race Series & Register"
+              title={`Explore ${activeSeasonYear} Road Race Series & Register`}
             >
               <Flame className="w-3.5 h-3.5 text-volt group-hover:scale-110 transition-transform" />
               <span className="underline decoration-volt/40 underline-offset-4 group-hover:decoration-volt">
-                2026 Run Nova Scotia Road Race Series Registration Is Open!
+                {activeSeasonYear} Run Nova Scotia Road Race Series Registration Is Open!
               </span>
               <ChevronRight className="w-3.5 h-3.5 text-volt opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
             </a>
             <span className="text-dark-600">•</span>
-            <a href="mailto:admin@runnovascotia.ca" className="flex items-center space-x-1.5 hover:text-volt transition-colors">
+            <span id="top-bar-today-date" className="hidden xl:inline-flex items-center space-x-1.5 text-slate-400">
+              <Calendar className="w-3.5 h-3.5 text-volt" />
+              <span>{todayLabel}</span>
+            </span>
+            <span className="text-dark-600 hidden xl:inline">•</span>
+            <button
+              type="button"
+              onClick={() => onOpenContact?.()}
+              className="flex items-center space-x-1.5 hover:text-volt transition-colors cursor-pointer"
+            >
               <Mail className="w-3.5 h-3.5 text-volt" />
-              <span>admin@runnovascotia.ca</span>
-            </a>
+              <span>Contact Run NS</span>
+            </button>
           </div>
 
           <div id="top-bar-right" className="flex items-center space-x-5 text-slate-400">
@@ -437,7 +450,7 @@ export default function Navbar({
                             onClick={() => setActiveDropdown(null)}
                             className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors"
                           >
-                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">2026 Schedule</div>
+                            <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">{activeSeasonYear} Schedule</div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">Provincial sanctioned races</div>
                           </a>
                         </li>
@@ -505,7 +518,7 @@ export default function Navbar({
                             className="group block text-slate-700 dark:text-slate-300 hover:text-ocean dark:hover:text-volt transition-colors cursor-pointer"
                           >
                             <div className="font-semibold text-slate-900 dark:text-white group-hover:text-ocean dark:group-hover:text-volt">Live &amp; Past Standings</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">2001–2026 statistics archive</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">2001–{currentYear} statistics archive</div>
                           </a>
                         </li>
                       </ul>
@@ -690,7 +703,7 @@ export default function Navbar({
                     className="block p-2.5 rounded-xl text-slate-700 hover:text-black hover:bg-slate-100 dark:text-slate-300 dark:hover:text-volt dark:hover:bg-dark-800 transition-colors"
                   >
                     <div className="font-semibold text-sm text-slate-900 dark:text-white">Standings &amp; Archive</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">2026 live standings &amp; 2001–2025 results</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{currentYear} live standings &amp; 2001–{currentYear - 1} results</div>
                   </a>
                   <a
                     id="nav-link-celebration"
@@ -793,7 +806,7 @@ export default function Navbar({
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-lg font-athletic tracking-wider uppercase text-slate-800 dark:text-slate-200 hover:text-ocean dark:hover:text-volt"
               >
-                2026 Road Race Series
+                {activeSeasonYear} Road Race Series
               </a>
               <a 
                 id="mobile-link-performance"

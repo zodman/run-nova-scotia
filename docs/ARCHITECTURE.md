@@ -17,13 +17,14 @@ How the frontend components, PocketBase backend, offline fallback layer, and uti
 
 ## 1. High-Level Data Flow
 
-The React app loads dynamic data once through **`RnsDataProvider`** (`src/context/RnsDataContext.jsx`) and shares it with components via five focused hooks:
+The React app loads dynamic data once through **`RnsDataProvider`** (`src/context/RnsDataContext.jsx`) and shares it with components via six focused hooks:
 
 - `useEvents()` — races & partner events
-- `useCommunity()` — run clubs, management board, and life members
+- `useCommunity()` — run clubs, 2027 management board (with public `contactKeys`, zero exposed emails), and life members
 - `useSponsors()` — official sponsors
 - `useMembership()` — membership plans, benefits, and Race Roster URL
-- `useSiteSettings()` — ticker announcements, stat counters, registrar info, and pinned Hero race
+- `useSiteSettings()` — ticker announcements, stat counters, registrar name, and pinned Hero race
+- `useResources()` — governance & race director PDFs, 5 upcoming volunteer opportunities (expanded with linked `coordinator`), live & historical standings, and running organizations
 
 Each loader calls `src/services/rnsApi.js` (backed by the PocketBase client in `src/lib/pocketbase.js`). If PocketBase is offline or `VITE_USE_POCKETBASE=false`, `rnsApi.js` automatically falls back to the bundled files in `src/data/` so the site never breaks.
 
@@ -37,19 +38,22 @@ App.jsx (RnsDataProvider, Theme State, Modal State)
 ├── HeroBanner.jsx              # Action video + next/featured race countdown card
 ├── TickerMarquee.jsx           # Scrolling highlight banner (from site_settings)
 ├── StatsSection.jsx            # 4 association impact cards (from site_settings)
-├── AboutSection.jsx            # Mission & 40+ year history
+├── AboutSection.jsx            # Mission, 40+ year history & governance PDFs
 ├── SeriesTabs.jsx              # Road Race, Performance, Youth & Scoring tabs
 ├── EventExplorer.jsx           # 69-race filterable calendar + SubscribeCalendarModal
-├── MembershipPricing.jsx       # 7-tier carousel, tech shirt spotlight & benefits
-├── CommunitySection.jsx [Lazy] # 28 run clubs (paginated), Management Board, Life Members
+├── MembershipPricing.jsx       # 7-tier carousel, Member # lookup, tech shirt & benefits
+├── CommunitySection.jsx [Lazy] # 29 run clubs (paginated), 2027 Board, Life Members, Orgs
+├── ResourcesSection.jsx [Lazy] # Volunteer Hub (5 events), Race Directors, Standings, Celebration
 ├── SponsorsMarquee.jsx  [Lazy] # Official partners & sponsors grid
-├── CtaBanner.jsx               # Bottom membership call-to-action
-├── Footer.jsx                  # Quick links, newsletter form, society info
+├── CtaBanner.jsx               # Bottom membership & contact call-to-action
+├── Footer.jsx                  # Quick links, newsletter form, contact modal trigger, society info
 ├── EventModal.jsx       [Lazy] # Race details, Maps link & AddToCalendarButton
-└── MembershipModal.jsx  [Lazy] # Race Roster & e-Transfer registration details
+├── MembershipModal.jsx  [Lazy] # Race Roster & Registrar contact instructions
+├── MemberLookupModal.jsx[Lazy] # Live 723-member roster search
+└── SubmissionModals.jsx [Lazy] # Submit Race, Series App, Single-Shift Volunteer & Contact Modal
 ```
 
-> **Performance Note:** Below-the-fold sections (`CommunitySection`, `SponsorsMarquee`) and modals (`EventModal`, `MembershipModal`) use `React.lazy()` + `<Suspense>` to keep the initial JavaScript bundle small.
+> **Performance Note:** Below-the-fold sections (`CommunitySection`, `ResourcesSection`, `SponsorsMarquee`) and modals (`EventModal`, `MembershipModal`, `MemberLookupModal`, `SubmissionModals`) use `React.lazy()` + `<Suspense>` to keep the initial JavaScript bundle small.
 
 ---
 
@@ -57,12 +61,13 @@ App.jsx (RnsDataProvider, Theme State, Modal State)
 
 All backend code lives in `pocketbase/`:
 
-- **Migrations (`pb_migrations/`):** Versioned JavaScript migrations (`01` through `06`) defining all 9 collections plus the one-time legacy Run NS event import. See **[PocketBase Collections Reference](./POCKETBASE_COLLECTIONS.md)**.
+- **Migrations (`pb_migrations/`):** Versioned JavaScript migrations (`01` through `13`) consolidating all **14 grouped collections** (13 base + `inbox_contact_view`), legacy Run NS event import, volunteer schedules/signups, unblurred admin emails, and private board contact routing. See **[PocketBase Collections Reference](./POCKETBASE_COLLECTIONS.md)**.
 - **Server Hooks (`pb_hooks/`):**
   - `auto_slug.pb.js` — auto-fills `year` and unique kebab-case `slug` when an event is saved.
   - `calendar_feed.pb.js` — serves live RFC-5545 `GET /api/events.ics` directly from SQLite with `ETag` caching.
-  - `sync_cron.pb.js` — daily 06:00 AST sync of Atlantic Chip, Route 541, and Race Roster (inserts new races as `draft` and logs runs in `sync_logs`).
-- **Local Uploads (`public/uploads/`):** `pocketbase/pb_data/storage` is symlinked to `public/uploads/` (`~/public_html/uploads/` on cPanel) so all uploaded media lives inside your standard web folder.
+  - `sync_cron.pb.js` — daily 06:00 AST sync of Atlantic Chip, Route 541, and Race Roster (inserts new races as `draft` and logs runs in `sys_sync_logs`).
+  - `public_submissions.pb.js` — forces safe initial statuses (`pending` / `new` / `confirmed`) on `inbox_submissions`, resolves `resolved_email` server-side from optional `community_board.contact_emails` or main `site_settings.contact_emails["general"]`, and strips email fields from non-superuser API responses via `onRecordEnrich` while keeping them unblurred in PocketBase Admin (`/_/`).
+- **Local Uploads (`public/uploads/`):** `pocketbase/pb_data/storage` is symlinked to `public/uploads/` (`~/public_html/uploads/` on cPanel) so all uploaded media and official PDF/DOCX documents live inside your standard web folder.
 
 ---
 
@@ -112,8 +117,8 @@ interface RunClub {
   meets: string;                // Weekly schedule
   focus: string;                // Club description & vibe
   contact: string;              // Button label
-  website: string;              // URL, mailto:, or tel:
-  linkType: "website" | "instagram" | "facebook" | "whatsapp" | "email" | "phone";
+  website: string;              // URL, tel:, or empty when linkType === "contact"
+  linkType: "website" | "instagram" | "facebook" | "whatsapp" | "email" | "phone" | "contact";
   tags: string[];
   logo: string;                 // Uploaded file or ./images/clubs/* fallback
 }

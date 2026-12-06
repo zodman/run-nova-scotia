@@ -17,6 +17,14 @@ import PocketBase from 'pocketbase';
 import { eventsData } from '../src/data/eventsData.js';
 import { runClubsData, boardMembersData, lifeMembers } from '../src/data/communityData.js';
 import { sponsorsData } from '../src/data/sponsorsData.js';
+import {
+  governanceDocuments,
+  raceDirectorData,
+  volunteerData,
+  currentSeasonStandings,
+  previousStatisticsArchive,
+  runningOrganizationsData,
+} from '../src/data/resourcesData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,6 +65,9 @@ if (!PB_ADMIN_PASSWORD) {
 const membershipJson = JSON.parse(
   fs.readFileSync(path.join(rootDir, 'src/data/membership.json'), 'utf8')
 );
+const membersJson = JSON.parse(
+  fs.readFileSync(path.join(rootDir, 'src/data/membersData.json'), 'utf8')
+);
 
 function slugify(str) {
   return String(str || '')
@@ -72,6 +83,10 @@ function getMimeType(filePath) {
   if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
   if (ext === '.webp') return 'image/webp';
   if (ext === '.svg') return 'image/svg+xml';
+  if (ext === '.pdf') return 'application/pdf';
+  if (ext === '.docx') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  if (ext === '.doc') return 'application/msword';
+  if (ext === '.xlsx') return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   return 'application/octet-stream';
 }
 
@@ -170,14 +185,14 @@ async function run() {
   }
   console.log(`✅ events: ${evCreated} created, ${evUpdated} verified/updated`);
 
-  // 2. Run Clubs + local logo upload into public/uploads/
+  // 2. Run Clubs (community_clubs) + local logo upload into public/uploads/
   let clubCreated = 0, clubUpdated = 0;
   for (let i = 0; i < runClubsData.length; i++) {
     const c = runClubsData[i];
     const logoPath = resolvePublicFile(c.logo);
     const res = await upsertByKey(
       pb,
-      'run_clubs',
+      'community_clubs',
       'name',
       c.name,
       {
@@ -199,16 +214,16 @@ async function run() {
     if (res === 'created') clubCreated++;
     else clubUpdated++;
   }
-  console.log(`✅ run_clubs: ${clubCreated} created, ${clubUpdated} updated`);
+  console.log(`✅ community_clubs: ${clubCreated} created, ${clubUpdated} updated`);
 
-  // 3. Sponsors + local logo upload into public/uploads/
+  // 3. Sponsors (community_sponsors) + local logo upload into public/uploads/
   let spCreated = 0, spUpdated = 0;
   for (let i = 0; i < sponsorsData.length; i++) {
     const s = sponsorsData[i];
     const logoPath = resolvePublicFile(s.logo);
     const res = await upsertByKey(
       pb,
-      'sponsors',
+      'community_sponsors',
       'name',
       s.name,
       {
@@ -227,17 +242,46 @@ async function run() {
     if (res === 'created') spCreated++;
     else spUpdated++;
   }
-  console.log(`✅ sponsors: ${spCreated} created, ${spUpdated} updated`);
+  console.log(`✅ community_sponsors: ${spCreated} created, ${spUpdated} updated`);
 
-  // 4. Board Members
+  // 4. Board Members (community_board — deactivate legacy placeholders not on the 2027 board)
+  // Private routing emails live in `email` + `contact_emails` JSON fields (unblurred in /_/,
+  // stripped from public API responses via onRecordEnrich; optional per board member).
+  let privateEmailOverrides = {};
+  if (process.env.PB_CONTACT_EMAILS_JSON) {
+    try {
+      privateEmailOverrides = JSON.parse(process.env.PB_CONTACT_EMAILS_JSON);
+    } catch {
+      console.warn('⚠️  Ignoring invalid PB_CONTACT_EMAILS_JSON; using fake placeholder emails.');
+    }
+  }
+  const buildBoardContactEmails = (keys) => {
+    const map = {};
+    for (const key of keys || []) {
+      map[key] = privateEmailOverrides[key] || 'foo@bar.com';
+    }
+    return map;
+  };
+
+  const officialBoardNames = new Set(boardMembersData.map((b) => b.name));
+  const existingBoard = await pb.collection('community_board').getFullList();
+  for (const old of existingBoard) {
+    if (!officialBoardNames.has(old.name) && old.active) {
+      await pb.collection('community_board').update(old.id, { active: false });
+    }
+  }
   let bmCreated = 0, bmUpdated = 0;
   for (let i = 0; i < boardMembersData.length; i++) {
     const b = boardMembersData[i];
-    const res = await upsertByKey(pb, 'board_members', 'name', b.name, {
+    const keys = Array.isArray(b.contactKeys) ? b.contactKeys : [];
+    const contactEmailsMap = buildBoardContactEmails(keys);
+    const primaryEmail = keys.length ? contactEmailsMap[keys[0]] : '';
+    const res = await upsertByKey(pb, 'community_board', 'name', b.name, {
       name: b.name,
       role: b.role,
       bio: b.bio || '',
-      email: b.email || '',
+      email: primaryEmail,
+      contact_emails: keys.length ? contactEmailsMap : {},
       fallback_photo_url: b.image || '',
       display_order: i + 1,
       active: true,
@@ -245,20 +289,57 @@ async function run() {
     if (res === 'created') bmCreated++;
     else bmUpdated++;
   }
-  console.log(`✅ board_members: ${bmCreated} created, ${bmUpdated} updated`);
+  console.log(`✅ community_board: ${bmCreated} created, ${bmUpdated} updated`);
 
-  // 5. Life Members
-  let lmCreated = 0, lmUpdated = 0;
+  // 5. Community Directory (merged Life Members + Running Organizations)
+  const officialLifeNames = new Set(lifeMembers);
+  const existingDir = await pb.collection('community_directory').getFullList();
+  for (const old of existingDir) {
+    if (old.entry_type === 'life_member' && !officialLifeNames.has(old.name)) {
+      await pb.collection('community_directory').delete(old.id);
+    }
+  }
+  let dirCreated = 0, dirUpdated = 0;
   for (let i = 0; i < lifeMembers.length; i++) {
     const name = lifeMembers[i];
-    const res = await upsertByKey(pb, 'life_members', 'name', name, {
+    const existing = existingDir.find((r) => r.entry_type === 'life_member' && r.name === name);
+    const payload = {
+      entry_type: 'life_member',
       name,
+      active: true,
       display_order: i + 1,
-    });
-    if (res === 'created') lmCreated++;
-    else lmUpdated++;
+    };
+    if (existing) {
+      await pb.collection('community_directory').update(existing.id, payload);
+      dirUpdated++;
+    } else {
+      await pb.collection('community_directory').create(payload);
+      dirCreated++;
+    }
   }
-  console.log(`✅ life_members: ${lmCreated} created, ${lmUpdated} updated`);
+  let orgOrder = 1;
+  for (const group of runningOrganizationsData) {
+    for (const org of group.organizations) {
+      const existing = existingDir.find((r) => r.entry_type === 'running_organization' && r.name === org.name);
+      const payload = {
+        entry_type: 'running_organization',
+        name: org.name,
+        region_group: group.region,
+        website: org.url,
+        description: org.desc || '',
+        active: true,
+        display_order: orgOrder++,
+      };
+      if (existing) {
+        await pb.collection('community_directory').update(existing.id, payload);
+        dirUpdated++;
+      } else {
+        await pb.collection('community_directory').create(payload);
+        dirCreated++;
+      }
+    }
+  }
+  console.log(`✅ community_directory: ${dirCreated} created, ${dirUpdated} updated (20 life members + 14 organizations)`);
 
   // 6. Membership Plans
   const defaultRaceRosterUrl =
@@ -286,32 +367,35 @@ async function run() {
   }
   console.log(`✅ membership_plans: ${mpCreated} created, ${mpUpdated} updated`);
 
-  // 7. Membership Benefits
-  let mbCreated = 0, mbUpdated = 0;
-  for (let i = 0; i < membershipJson.membershipBenefitsList.length; i++) {
-    const b = membershipJson.membershipBenefitsList[i];
-    const res = await upsertByKey(pb, 'membership_benefits', 'title', b.title, {
-      title: b.title,
-      description: b.desc,
-      icon_name: b.icon || 'Award',
-      display_order: i + 1,
-    });
-    if (res === 'created') mbCreated++;
-    else mbUpdated++;
-  }
-  console.log(`✅ membership_benefits: ${mbCreated} created, ${mbUpdated} updated`);
-
-  // 8. Site Settings (singleton key = "default")
+  // 7. Site Settings (singleton key = "default" — includes membership_benefits & main contact_emails)
+  const now = new Date();
+  const currentYr = now.getFullYear();
+  const activeYr = now.getMonth() >= 10 ? currentYr + 1 : currentYr;
   const settingsRes = await upsertByKey(pb, 'site_settings', 'key', 'default', {
     key: 'default',
-    active_season_label: '2026/2027 Season',
+    active_season_label: `${currentYr}/${currentYr + 1} Season`,
     registration_fees_notice: membershipJson.registrationFeesNotice || '',
     raceroster_membership_url: defaultRaceRosterUrl,
-    registrar_name: 'Pam Dimock',
-    registrar_email: 'admin@runnovascotia.ca',
+    registrar_name: 'Tara Thornton',
+    registrar_email: privateEmailOverrides.registrar || 'foo@bar.com',
+    contact_emails: {
+      general: privateEmailOverrides.general || 'foo@bar.com',
+      volunteer_management: privateEmailOverrides.volunteer_management || 'foo@bar.com',
+      registrar: privateEmailOverrides.registrar || 'foo@bar.com',
+      road_race_series: privateEmailOverrides.road_race_series || 'foo@bar.com',
+      youth_series: privateEmailOverrides.youth_series || 'foo@bar.com',
+      course_measurement: privateEmailOverrides.course_measurement || 'foo@bar.com',
+      media_cbc: privateEmailOverrides.media_cbc || 'foo@bar.com',
+      media_press: privateEmailOverrides.media_press || 'foo@bar.com',
+    },
+    membership_benefits: (membershipJson.membershipBenefitsList || []).map((b) => ({
+      title: b.title,
+      desc: b.desc,
+      icon: b.icon || 'Award',
+    })),
     ticker_items: [
       'RUN NOVA SCOTIA',
-      '2026 ROAD RACE SERIES',
+      `${activeYr} ROAD RACE SERIES`,
       '40+ YEARS PROMOTING RUNNING',
       '5K • 10K • HALF • MARATHON',
       'YARMOUTH TO SYDNEY',
@@ -322,14 +406,183 @@ async function run() {
       'NON-PROFIT & 100% VOLUNTEER',
     ],
     stats_items: [
-      { value: '40+', label: 'Years of Road Running', subtext: 'Guiding runners since 1984', icon: 'Award' },
+      { value: '40+', label: 'Years of Road Running', subtext: 'Guiding runners since 1983', icon: 'Award' },
       { value: '20+', label: 'Sanctioned Series Races', subtext: 'From 1-mile sprints to full marathons', icon: 'Calendar' },
       { value: '3,500+', label: 'Annual Series Finishers', subtext: 'Across every Nova Scotia county', icon: 'Users' },
       { value: '100%', label: 'Volunteer-Driven', subtext: 'By runners, for runners', icon: 'HeartHandshake' },
     ],
   });
   console.log(`✅ site_settings: ${settingsRes}`);
-  console.log('\n🎉 PocketBase seeding complete! Uploaded logos are stored in public/uploads/.');
+
+  // 9. Members Roster (723 official members — fast idempotent map sync)
+  const existingMembers = await pb.collection('members').getFullList({ fields: 'id,member_number,full_name' });
+  const membersByNum = new Map(existingMembers.map((m) => [String(m.member_number), m]));
+  let memCreated = 0, memUpdated = 0, memSkipped = 0;
+  for (const m of membersJson) {
+    const num = String(m.id);
+    const prev = membersByNum.get(num);
+    if (!prev) {
+      await pb.collection('members').create({
+        full_name: m.name,
+        member_number: num,
+        season_year: 2026,
+        active: true,
+      });
+      memCreated++;
+    } else if (prev.full_name !== m.name) {
+      await pb.collection('members').update(prev.id, { full_name: m.name, active: true });
+      memUpdated++;
+    } else {
+      memSkipped++;
+    }
+  }
+  console.log(`✅ members: ${memCreated} created, ${memUpdated} updated, ${memSkipped} unchanged`);
+
+  // 9. Official Documents (resources_documents — uploaded to public/uploads/)
+  const allDocs = [
+    ...governanceDocuments.map((d, i) => ({
+      title: d.title,
+      subtitle: d.subtitle || '',
+      description: '',
+      category: 'governance',
+      file_format: d.format || 'PDF',
+      fallback_url: d.url,
+      display_order: i + 1,
+    })),
+    ...raceDirectorData.documents.map((d, i) => ({
+      title: d.title,
+      subtitle: '',
+      description: d.description || '',
+      category: d.title.includes('Agreement') ? 'series_agreement' : 'race_director',
+      file_format: d.format || 'PDF',
+      fallback_url: d.url,
+      display_order: i + 1,
+    })),
+  ];
+  let docCreated = 0, docUpdated = 0;
+  for (const doc of allDocs) {
+    const diskPath = resolvePublicFile(doc.fallback_url);
+    const res = await upsertByKey(
+      pb,
+      'resources_documents',
+      'title',
+      doc.title,
+      {
+        title: doc.title,
+        subtitle: doc.subtitle,
+        description: doc.description,
+        category: doc.category,
+        file_format: doc.file_format,
+        fallback_url: doc.fallback_url,
+        active: true,
+        display_order: doc.display_order,
+      },
+      { fileField: 'file', filePath: diskPath }
+    );
+    if (res === 'created') docCreated++;
+    else docUpdated++;
+  }
+  console.log(`✅ resources_documents: ${docCreated} created, ${docUpdated} updated`);
+
+  // 10. Volunteer Opportunities (resources_volunteers — 5 upcoming timed events linked to events & Volunteer Coordinator)
+  const officialVolTitles = new Set(volunteerData.opportunities.map((v) => v.title));
+  const existingVols = await pb.collection('resources_volunteers').getFullList({ fields: 'id,title,active' });
+  for (const old of existingVols) {
+    if (!officialVolTitles.has(old.title) && old.active) {
+      await pb.collection('resources_volunteers').update(old.id, { active: false });
+    }
+  }
+  const pbEvents = await pb.collection('events').getFullList({ fields: 'id,slug' });
+  const eventIdBySlug = new Map(pbEvents.map((e) => [e.slug, e.id]));
+
+  const pbBoard = await pb.collection('community_board').getFullList({ fields: 'id,name,role' });
+  const volCoordinatorRec = pbBoard.find((b) => b.name === volunteerData.coordinatorName)
+    || pbBoard.find((b) => String(b.role || '').toLowerCase().includes('volunteer'));
+  const coordinatorBoardId = volCoordinatorRec ? volCoordinatorRec.id : '';
+
+  let volCreated = 0, volUpdated = 0;
+  for (let i = 0; i < volunteerData.opportunities.length; i++) {
+    const v = volunteerData.opportunities[i];
+    const relatedEventId = v.relatedSlug ? eventIdBySlug.get(v.relatedSlug) || '' : '';
+    const res = await upsertByKey(pb, 'resources_volunteers', 'title', v.title, {
+      title: v.title,
+      event_date: v.isoDate ? `${v.isoDate} 12:00:00.000Z` : '',
+      dates_label: v.dates || '',
+      shift_time: v.shiftTime || '',
+      location: v.location || 'Nova Scotia',
+      spots_needed: v.spotsNeeded || 0,
+      roles_summary: v.rolesSummary || '',
+      status: v.status || 'open',
+      related_event: relatedEventId,
+      coordinator: coordinatorBoardId,
+      contact_key: volunteerData.contactKey || 'volunteer_management',
+      description: v.description || '',
+      signup_url: v.signupUrl || '',
+      active: true,
+      display_order: i + 1,
+    });
+    if (res === 'created') volCreated++;
+    else volUpdated++;
+  }
+  console.log(`✅ resources_volunteers: ${volCreated} created, ${volUpdated} updated`);
+
+  // 12. Statistics Archive (2026 live standings + 2001–2025 archive)
+  const statRows = [];
+  let statOrder = 1;
+  for (const s of currentSeasonStandings.roadRace) {
+    statRows.push({
+      season_label: currentSeasonStandings.season,
+      series: 'Road Race Series',
+      division: s.label.includes('Female') ? 'Female' : 'Male',
+      external_url: s.url,
+      is_current_season: true,
+      display_order: statOrder++,
+    });
+  }
+  for (const s of currentSeasonStandings.performance) {
+    const isYouth = s.label.includes('Youth');
+    const isFemale = s.label.includes('Female');
+    statRows.push({
+      season_label: currentSeasonStandings.season,
+      series: isYouth ? 'Youth Performance' : 'Performance Series',
+      division: isYouth ? (isFemale ? 'Female Youth' : 'Male Youth') : isFemale ? 'Female' : 'Male',
+      external_url: s.url,
+      is_current_season: true,
+      display_order: statOrder++,
+    });
+  }
+  for (const row of previousStatisticsArchive.roadRaceSeries) {
+    if (row.male) statRows.push({ season_label: row.year, series: 'Road Race Series', division: 'Male', external_url: row.male, is_current_season: false, display_order: statOrder++ });
+    if (row.female) statRows.push({ season_label: row.year, series: 'Road Race Series', division: 'Female', external_url: row.female, is_current_season: false, display_order: statOrder++ });
+  }
+  for (const row of previousStatisticsArchive.performanceSeries) {
+    if (row.male) statRows.push({ season_label: row.year, series: 'Performance Series', division: 'Male', external_url: row.male, is_current_season: false, display_order: statOrder++ });
+    if (row.female) statRows.push({ season_label: row.year, series: 'Performance Series', division: 'Female', external_url: row.female, is_current_season: false, display_order: statOrder++ });
+    if (row.maleYouth) statRows.push({ season_label: row.year, series: 'Youth Performance', division: 'Male Youth', external_url: row.maleYouth, is_current_season: false, display_order: statOrder++ });
+    if (row.femaleYouth) statRows.push({ season_label: row.year, series: 'Youth Performance', division: 'Female Youth', external_url: row.femaleYouth, is_current_season: false, display_order: statOrder++ });
+  }
+  for (const row of previousStatisticsArchive.participationSeries) {
+    statRows.push({ season_label: row.year, series: 'Participation Series', division: 'Combined', external_url: row.url, is_current_season: false, display_order: statOrder++ });
+  }
+  for (const row of previousStatisticsArchive.otherStatistics) {
+    if (row.male) statRows.push({ season_label: row.label, series: 'Other', division: 'Male', external_url: row.male, is_current_season: false, display_order: statOrder++ });
+    if (row.female) statRows.push({ season_label: row.label, series: 'Other', division: 'Female', external_url: row.female, is_current_season: false, display_order: statOrder++ });
+  }
+  const existingStats = await pb.collection('events_standings').getFullList({ fields: 'id,season_label,series,division,is_current_season' });
+  const statsByKey = new Map(existingStats.map((r) => [`${r.season_label}|${r.series}|${r.division}|${r.is_current_season}`, r]));
+  let stCreated = 0, stSkipped = 0;
+  for (const row of statRows) {
+    const k = `${row.season_label}|${row.series}|${row.division}|${row.is_current_season}`;
+    if (!statsByKey.has(k)) {
+      await pb.collection('events_standings').create(row);
+      stCreated++;
+    } else {
+      stSkipped++;
+    }
+  }
+  console.log(`✅ events_standings: ${stCreated} created, ${stSkipped} unchanged`);
+
+  console.log('\n🎉 PocketBase seeding complete! Uploaded logos & documents are stored in public/uploads/.');
 }
 
 run().catch((err) => {

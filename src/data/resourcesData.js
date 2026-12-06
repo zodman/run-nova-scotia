@@ -5,10 +5,10 @@
 
 export const organizationContact = {
   registrarName: "Tara Thornton",
-  registrarEmail: "run.ns.reg@gmail.com",
-  generalEmail: "admin@runnovascotia.ca",
-  raceSeriesEmail: "raceseries@runnovascotia.ca",
-  youthSeriesEmail: "youthrunningseries@gmail.com",
+  registrarContactKey: "registrar",
+  generalContactKey: "general",
+  raceSeriesContactKey: "road_race_series",
+  youthSeriesContactKey: "youth_series",
   youthSeriesUrl: "https://www.youthrunningseries.ca/",
   youthSeriesEventsUrl: "https://www.youthrunningseries.ca/2026-events",
   mailingAddress: "5516 Spring Garden Road, 4th Floor, Halifax, NS B3J 1G6",
@@ -35,13 +35,69 @@ export const governanceDocuments = [
 
 export const volunteerData = {
   coordinatorName: "Katie Reynolds",
-  coordinatorEmail: "katie.reynolds2@gmail.com",
+  coordinatorRole: "Volunteer & Communications Coordinator",
+  contactKey: "volunteer_management",
+  externalFormUrl: "https://forms.gle/riDFE4d7KSv2MZKd9",
   opportunities: [
     {
-      title: "Aerobics First Bagel Run Support",
-      dates: "Various dates throughout the season",
-      description: "Help welcome runners, share Run Nova Scotia program & membership info, distribute merchandise, and support the race-day community booth.",
-      signupUrl: "https://forms.gle/riDFE4d7KSv2MZKd9"
+      title: "3rd Annual Santa's Resolution Fun Run / Walk",
+      relatedSlug: "santas-resolution-fun-run-2026",
+      isoDate: "2026-12-12",
+      dates: "Saturday, December 12, 2026",
+      shiftTime: "8:00 AM – 10:30 AM",
+      location: "Centreville, NS",
+      spotsNeeded: 6,
+      rolesSummary: "Check-in booth, course marshals & hot chocolate station",
+      status: "open",
+      description: "Help welcome runners and families at the festive Annapolis Valley holiday fun run and cheer finishers across the line."
+    },
+    {
+      title: "2027 Annual Polar Bear 5K & New Year Dip",
+      relatedSlug: "polar-bear-dip-run-2027",
+      isoDate: "2027-01-01",
+      dates: "Friday, January 1, 2027",
+      shiftTime: "9:00 AM – 11:30 AM",
+      location: "Halifax Waterfront, NS",
+      spotsNeeded: 8,
+      rolesSummary: "Registration tent, finish chute & Run NS info booth",
+      status: "open",
+      description: "Kick off the New Year with Halifax runners! Assist with bib pickup, Run NS membership questions, and finish-line refreshments."
+    },
+    {
+      title: "2027 Freeze Your Buns 5K Winter Classic",
+      relatedSlug: "freeze-your-buns-5k-2027",
+      isoDate: "2027-02-14",
+      dates: "Sunday, February 14, 2027",
+      shiftTime: "8:30 AM – 11:00 AM",
+      location: "Truro, NS",
+      spotsNeeded: 6,
+      rolesSummary: "Course marshals, timing chute & post-race hospitality",
+      status: "open",
+      description: "Support Truro's classic winter 5K by guiding runners along the course and helping with post-race warm-up hospitality."
+    },
+    {
+      title: "2027 St. Patrick's Day 5K & 10K",
+      relatedSlug: "st-patricks-day-dash-2027",
+      isoDate: "2027-03-14",
+      dates: "Sunday, March 14, 2027",
+      shiftTime: "8:00 AM – 10:30 AM",
+      location: "Dartmouth, NS",
+      spotsNeeded: 8,
+      rolesSummary: "Run NS membership booth, water station & finish line",
+      status: "open",
+      description: "Join our Dartmouth race-day crew assisting with water stations, member booth sign-ups, and finish-line support."
+    },
+    {
+      title: "2027 Bee Hive Fives Season Opener",
+      relatedSlug: "beehive-fives-2027",
+      isoDate: "2027-04-17",
+      dates: "Saturday, April 17, 2027",
+      shiftTime: "7:30 AM – 10:00 AM",
+      location: "Port Williams, NS",
+      spotsNeeded: 10,
+      rolesSummary: "Series opener booth, tech shirt pickup & course marshals",
+      status: "open",
+      description: "Help launch the 2027 Road Race & Performance Series in Port Williams! Earn up to 60 Road Race Series volunteer points."
     }
   ],
   roles: [
@@ -53,7 +109,7 @@ export const volunteerData = {
   ],
   shiftDetails: [
     "Volunteer shifts are approximately 2 hours in length",
-    "Volunteers are welcome to sign up for multiple shifts",
+    "Select your preferred upcoming race-day shift below",
     "Please arrive 5–10 minutes early for a smooth transition",
     "Wearing a Run Nova Scotia T-shirt is encouraged"
   ],
@@ -67,16 +123,16 @@ export const raceDirectorData = {
   seriesAgreementPdf: "./documents/2026-road-race-series-agreement.pdf",
   courseMeasurementUrl: "http://www.acroad.ca/Directors/CourseMeasurement/",
   mediaAndSeriesContacts: [
-    { name: "John Hancock", role: "Sports Reporter", org: "CBC", email: "john_hancock@cbc.ca" },
-    { name: "Jeremy Fraser", role: "Reporter", org: "New Waterford Community Press", email: "frasercommunitypress@gmail.com" },
-    { name: "Madalyn Higgins", role: "Statistician", org: "Run Nova Scotia", email: "madalyn1@gmail.com" },
-    { name: "Terrence Sooley", role: "Road Race Series Coordinator", org: "Run Nova Scotia", email: "raceseries@runnovascotia.ca" }
+    { name: "John Hancock", role: "Sports Reporter", org: "CBC", contactKey: "media_cbc" },
+    { name: "Jeremy Fraser", role: "Reporter", org: "New Waterford Community Press", contactKey: "media_press" },
+    { name: "Madalyn Higgins", role: "Statistician", org: "Run Nova Scotia", boardMemberName: "Madalyn Higgins", contactKey: "statistics" },
+    { name: "Terrence Sooley", role: "Road Race Series Coordinator", org: "Run Nova Scotia", boardMemberName: "Terrence Sooley", contactKey: "road_race_series" }
   ],
   courseMeasurers: [
-    { name: "Perry Abriel", area: "Lower Sackville (travels province-wide)", email: "pabriel@eastlink.ca" },
-    { name: "Nancy Holland", area: "Dartmouth (travels province-wide)", email: "nholland@eastlink.ca" },
-    { name: "Mary Kulik", area: "All NS regions covered", email: "immyonlyfan@gmail.com" },
-    { name: "Scott Lawson", area: "Dartmouth (HRM Only)", email: "slawson1@live.ca" }
+    { name: "Perry Abriel", area: "Lower Sackville (travels province-wide)", contactKey: "course_measurement" },
+    { name: "Nancy Holland", area: "Dartmouth (travels province-wide)", boardMemberName: "Nancy Holland", contactKey: "equipment_rental" },
+    { name: "Mary Kulik", area: "All NS regions covered", contactKey: "course_measurement" },
+    { name: "Scott Lawson", area: "Dartmouth (HRM Only)", contactKey: "course_measurement" }
   ],
   documents: [
     {
@@ -193,7 +249,8 @@ export const yearEndCelebrationData = {
   activities: "3K or 6K fun run/walk, silent auction, year-end awards, and pizza",
   registrationUrl: "https://www.route541.com/Events/Summary?EVENT_ID=118",
   contactName: "Nancy Holland",
-  contactEmail: "nholland@eastlink.ca",
+  contactBoardMemberName: "Nancy Holland",
+  contactKey: "year_end_celebration",
   schedule: [
     { time: "10:30 AM", item: "Doors open & fun run registration starts" },
     { time: "11:00 AM", item: "3K / 6K fun run & walk starts (corner of South Bland & Atlantic)" },

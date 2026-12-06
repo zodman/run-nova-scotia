@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
 import { X, ExternalLink, Mail, CheckCircle2, CreditCard, Banknote } from 'lucide-react';
 import { useMembership } from '../hooks/useMembership';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 import { registrationFeesNotice } from '../data/membershipData';
 import { organizationContact } from '../data/resourcesData';
+import { getActiveSeasonYear } from '../utils/seasonUtils';
 
-export default function MembershipModal({ plan, isOpen, onClose }) {
+export default function MembershipModal({ plan, isOpen, onClose, onOpenContact }) {
   const [paymentMethod, setPaymentMethod] = useState('raceroster');
   const { plans: membershipPlans, racerosterUrl } = useMembership();
+  const { siteSettings } = useSiteSettings();
+  const activeSeasonYear = getActiveSeasonYear();
+  const registrarName = siteSettings.registrarName || organizationContact.registrarName;
 
   if (!isOpen) return null;
 
@@ -122,7 +127,7 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
               <div id="membership-etransfer-fees" className="space-y-3">
                 <div className="border-b border-slate-200 dark:border-dark-700 pb-2">
                   <h4 className="text-sm font-athletic font-bold uppercase text-slate-900 dark:text-white">
-                    2027 Membership Tiers
+                    {activeSeasonYear} Membership Tiers
                   </h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {registrationFeesNotice} Under-30 Individual rate: $20 (+ fees).
@@ -159,11 +164,10 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
 
                 <ol className="list-decimal list-inside space-y-2 text-slate-700 dark:text-slate-300">
                   <li>
-                    Send your fee to: <strong className="text-ocean dark:text-volt font-mono select-all">{organizationContact.generalEmail}</strong> (no password required).
+                    Message Registrar <strong>{registrarName}</strong> using our secure contact form below to receive current e-Transfer instructions.
                   </li>
                   <li>
-                    Email applicant details to Registrar <strong>{organizationContact.registrarName}</strong> at:{' '}
-                    <strong className="text-ocean dark:text-volt font-mono select-all">{organizationContact.registrarEmail}</strong>
+                    Include your applicant details below so we can issue your Run Nova Scotia member number and reserve your annual tech shirt.
                   </li>
                   <li>
                     Or join in person at any Road Race Series event at the Run Nova Scotia booth (<strong>cash only</strong>).
@@ -179,14 +183,19 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
                 </div>
 
                 <div className="pt-2">
-                  <a
+                  <button
                     id="membership-etransfer-email-btn"
-                    href={`mailto:${organizationContact.registrarEmail}?subject=Run%20Nova%20Scotia%20Membership%20Application&body=Hello%20${encodeURIComponent(organizationContact.registrarName.split(' ')[0])}%2C%0D%0A%0D%0APlease%20find%20my%20membership%20application%20details%20below%3A%0D%0A-%20Membership%20Tier%3A%20%0D%0A-%20Full%20Name(s)%3A%20%0D%0A-%20Gender(s)%3A%20%0D%0A-%20Date(s)%20of%20Birth%3A%20%0D%0A-%20Phone%3A%20%0D%0A-%20Mailing%20Address%3A%20%0D%0A-%20Shirt%20Size(s)%3A%20%0D%0A-%20Amount%20e-Transferred%3A%20`}
+                    type="button"
+                    onClick={() => onOpenContact?.({
+                      boardMemberName: registrarName,
+                      recipientLabel: `${registrarName} — Registrar`,
+                      contactKey: organizationContact.registrarContactKey,
+                    })}
                     className="inline-flex items-center space-x-2 text-xs font-athletic font-bold uppercase tracking-wider text-black bg-volt hover:bg-[#E5D800] px-4 py-2.5 rounded transition-colors cursor-pointer shadow"
                   >
                     <Mail className="w-3.5 h-3.5" />
-                    <span>Open Pre-filled Email to Registrar</span>
-                  </a>
+                    <span>Message Registrar ({registrarName})</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -215,9 +224,18 @@ export default function MembershipModal({ plan, isOpen, onClose }) {
 
         {/* Footer */}
         <div id="membership-modal-footer" className="p-4 sm:p-6 bg-slate-50 dark:bg-dark-950 border-t border-slate-200 dark:border-dark-750 flex items-center justify-between">
-          <span id="membership-modal-support-email" className="text-xs text-slate-500 dark:text-slate-400">
-            Questions? {organizationContact.generalEmail}
-          </span>
+          <button
+            id="membership-modal-support-email"
+            type="button"
+            onClick={() => onOpenContact?.({
+              boardMemberName: registrarName,
+              recipientLabel: `${registrarName} — Registrar`,
+              contactKey: organizationContact.registrarContactKey,
+            })}
+            className="text-xs text-ocean dark:text-volt hover:underline cursor-pointer"
+          >
+            Questions? Contact Registrar
+          </button>
           <button
             id="membership-modal-close-btn"
             onClick={onClose}

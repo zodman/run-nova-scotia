@@ -5,6 +5,7 @@ import {
   fetchSponsors,
   fetchMembership,
   fetchSiteSettings,
+  fetchResources,
   STATIC_FALLBACKS,
 } from '../services/rnsApi';
 import { isPocketBaseEnabled } from '../lib/pocketbase';
@@ -20,6 +21,7 @@ export function RnsDataProvider({ children }) {
   const [membershipPlans, setMembershipPlans] = useState(STATIC_FALLBACKS.membershipPlans);
   const [membershipBenefits, setMembershipBenefits] = useState(STATIC_FALLBACKS.membershipBenefits);
   const [siteSettings, setSiteSettings] = useState(STATIC_FALLBACKS.siteSettings);
+  const [resources, setResources] = useState(STATIC_FALLBACKS.resources);
 
   const [isPocketBaseLive, setIsPocketBaseLive] = useState(false);
   const [loading, setLoading] = useState(isPocketBaseEnabled());
@@ -39,9 +41,10 @@ export function RnsDataProvider({ children }) {
       fetchSponsors(),
       fetchMembership(),
       fetchSiteSettings(),
+      fetchResources(),
     ]);
 
-    const [eventsRes, communityRes, sponsorsRes, membershipRes, settingsRes] = results;
+    const [eventsRes, communityRes, sponsorsRes, membershipRes, settingsRes, resourcesRes] = results;
 
     if (eventsRes.status === 'fulfilled' && eventsRes.value) {
       setEvents(eventsRes.value.data);
@@ -66,6 +69,10 @@ export function RnsDataProvider({ children }) {
       setSiteSettings(settingsRes.value.data);
       if (settingsRes.value.source === 'pocketbase') anyLive = true;
     }
+    if (resourcesRes.status === 'fulfilled' && resourcesRes.value) {
+      setResources(resourcesRes.value);
+      if (resourcesRes.value.source === 'pocketbase') anyLive = true;
+    }
 
     setIsPocketBaseLive(anyLive);
     setLoading(false);
@@ -86,6 +93,7 @@ export function RnsDataProvider({ children }) {
         membershipPlans,
         membershipBenefits,
         siteSettings,
+        resources,
         isPocketBaseLive,
         loading,
         refresh: loadAll,

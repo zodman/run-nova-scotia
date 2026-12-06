@@ -196,7 +196,7 @@ async function run() {
     }
 
     if (pb) {
-      await pb.collection('sync_logs').create({
+      await pb.collection('sys_sync_logs').create({
         ran_at: new Date().toISOString(),
         source: res.source,
         fetched_count: res.items.length,

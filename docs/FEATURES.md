@@ -13,8 +13,10 @@ A plain-English overview of everything visitors, runners, and volunteers can do 
 5. [Technical Race Brief Modal](#5-technical-race-brief-modal)
 6. [Membership Tiers & Registration](#6-membership-tiers--registration)
 7. [Nova Scotia Run Clubs & Community](#7-nova-scotia-run-clubs--community)
-8. [Official Sponsors Directory](#8-official-sponsors-directory)
-9. [Navigation & Dual Themes](#9-navigation--dual-themes)
+8. [Volunteer Hub, Race Directors & Standings Archive](#8-volunteer-hub-race-directors--standings-archive)
+9. [Single Center of Control for Private Communications](#9-single-center-of-control-for-private-communications)
+10. [Official Sponsors Directory](#10-official-sponsors-directory)
+11. [Navigation & Dual Themes](#11-navigation--dual-themes)
 
 ---
 
@@ -80,7 +82,8 @@ Clicking any race opens a detailed modal showing:
 
 - **Interactive Carousel:** Displays all 7 membership options (Individual, Family of 2–6, and Perpetual 65+) with transparent fee totals and included perks.
 - **Annual Tech Shirt Spotlight:** Showcases the collector's Run Nova Scotia long-sleeve tech shirt.
-- **Registration Modal:** Lets runners choose between instant online signup on **Race Roster** or **Interac e-Transfer** with a pre-filled email button to the Registrar.
+- **Registration Modal:** Lets runners choose between instant online signup on **Race Roster**, messaging Registrar Tara Thornton privately through the Contact modal for **Interac e-Transfer** instructions, or joining in person at a series booth.
+- **Find Your Member # Lookup:** Live search across all 723 active Run Nova Scotia members.
 
 ---
 
@@ -88,19 +91,36 @@ Clicking any race opens a detailed modal showing:
 
 A tabbed community hub covering the whole province:
 
-- **Run Clubs Directory (28 Clubs):** Searchable by name, town, route, or tag (`#Trail`, `#Marathon`, `#Social`, `#Youth`), filterable across 6 regions, with logos, weekly meetup schedules, and 6-card pagination.
-- **Management Board:** Profiles and roles for the volunteer executive leadership.
-- **Honorary Life Members:** Hall of Distinction recognizing long-time builders of Nova Scotia road running.
+- **Run Clubs Directory (29 Clubs):** Searchable by name, town, route, or tag (`#Trail`, `#Marathon`, `#Social`, `#Youth`), filterable across 6 regions, with logos, weekly meetup schedules, and 6-card pagination.
+- **2027 Management Board (18 Roles):** Profiles, roles, monthly Zoom schedule, and spam-safe **Contact** buttons for every board member.
+- **Honorary Life Members (20 Honorees):** Hall of Distinction recognizing long-time builders of Nova Scotia road running.
+- **Running Organizations (14 Links):** Provincial, Canadian, and worldwide athletics directories.
 
 ---
 
-## 8. Official Sponsors Directory
+## 8. Volunteer Hub, Race Directors & Standings Archive
 
-Showcases Run Nova Scotia's corporate, timing, healthcare, and hospitality partners with locally stored logos, tier badges, member perk callouts (such as room discounts and insurance programs), and outbound partner links.
+- **Volunteer Hub (5 Upcoming Events):** Displays 5 timed upcoming race-day volunteer events linked to `events` and the Volunteer Coordinator on the Management Board. Volunteers sign up for a single shift via the built-in modal (with optional Run NS Member # to earn up to 60 volunteer points).
+- **Race Directors & Guides:** Official PDF/DOCX downloads (hosted locally in `public/uploads/`), Submit Race & Series Application modals, and spam-safe contact buttons for Media, Series Coordinators, and Certified NS Course Measurers.
+- **Standings & Archive (2001–2026):** Live current-season standings spreadsheets plus 25 years of historical Road Race, Performance/Timex, and Participation archives.
+- **Year-End Celebration:** Event schedule, ticket & membership bundles, Route 541 registration, and silent auction donors.
 
 ---
 
-## 9. Navigation & Dual Themes
+## 9. Single Center of Control for Private Communications
+
+- **Zero Exposed Emails:** No personal email addresses or `mailto:` links appear in the public HTML, frontend bundle, or public PocketBase API responses—blocking email scrapers and spammers completely.
+- **Board-Linked Routing:** Every "Contact" button across the site opens the unified Contact modal pre-targeted to the relevant **Management Board** member or role. PocketBase resolves the private destination email server-side from hidden `board_members.contact_emails` JSON maps (e.g. `{"volunteer_management": "foo@bar.com"}`), so board transitions only require updating one record in PocketBase Admin (`/_/`).
+
+---
+
+## 10. Official Sponsors Directory
+
+Showcases Run Nova Scotia's 15 corporate, timing, healthcare, and hospitality partners with locally stored logos, tier badges, member perk callouts (such as room discounts and insurance programs), and outbound partner links.
+
+---
+
+## 11. Navigation & Dual Themes
 
 - **Smart Mega Menu:** The desktop **Races & Series** dropdown uses Ben Kamens' directional aiming algorithm (made famous by Amazon) so moving your cursor diagonally into a submenu doesn't accidentally close it.
 - **Light & Dark Themes:** High-contrast Athletic Dark (`#040b17` + Sunbeam Yellow `#FEF000`) and crisp Light (`#f8fafc` + Ocean Blue) modes, saved automatically in `localStorage`.

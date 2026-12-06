@@ -20,6 +20,7 @@ import {
 import { isEventPending, getEventDaysDelta, getEventRelativeTime, getEventRelativeTimeCompact, addUtmParams } from '../data/eventsData';
 import { useEvents } from '../hooks/useEvents';
 import SubscribeCalendarModal from './SubscribeCalendarModal';
+import { formatTodayDate } from '../utils/seasonUtils';
 
 export default function EventExplorer({ 
   onSelectEvent, 
@@ -29,15 +30,20 @@ export default function EventExplorer({
   onSelectCategory
 }) {
   const { events: eventsData } = useEvents();
-  const currentYear = String(new Date().getFullYear());
-  const yearFilters = [
-    { value: 'ALL', label: 'All Seasons' },
-    { value: '2026', label: '2026 Season' },
-    { value: '2027', label: '2027 Season' }
-  ];
+  const todayFormatted = formatTodayDate();
 
-  // Default season to actual year if available, otherwise '2026'
-  const defaultYear = yearFilters.some(y => y.value === currentYear) ? currentYear : '2026';
+  const availableYears = useMemo(() => {
+    const years = Array.from(new Set(eventsData.map((e) => e.year).filter(Boolean))).sort((a, b) => a - b);
+    return years.length ? years : [new Date().getFullYear()];
+  }, [eventsData]);
+
+  const yearFilters = useMemo(
+    () => [
+      { value: 'ALL', label: 'All Seasons' },
+      ...availableYears.map((y) => ({ value: String(y), label: `${y} Season` })),
+    ],
+    [availableYears]
+  );
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDistance, setSelectedDistance] = useState('ALL');
@@ -71,15 +77,15 @@ export default function EventExplorer({
   ];
 
   // Separate and sort events: Pending events first (soonest first), then past events (most recent first)
-  const { filteredEvents, pendingCount, pastCount, count2026, count2027, countPerformance, countNormal, countExtra } = useMemo(() => {
+  const { filteredEvents, pendingCount, pastCount, yearCounts, countPerformance, countNormal, countExtra } = useMemo(() => {
     let pending = [];
     let past = [];
-    let c2026 = 0;
-    let c2027 = 0;
+    const countsByYear = {};
 
     eventsData.forEach(event => {
-      if (event.year === 2026) c2026++;
-      if (event.year === 2027) c2027++;
+      if (event.year) {
+        countsByYear[event.year] = (countsByYear[event.year] || 0) + 1;
+      }
 
       const isPending = isEventPending(event.isoDate);
       if (isPending) {
@@ -149,8 +155,7 @@ export default function EventExplorer({
       pendingCount: seasonPendingCount, 
       pastCount: seasonPastCount,
       totalPendingCount: pending.length,
-      count2026: c2026,
-      count2027: c2027,
+      yearCounts: countsByYear,
       countPerformance: perfCount,
       countNormal: normCount,
       countExtra: extCount
@@ -204,7 +209,7 @@ export default function EventExplorer({
                 <Link className="w-5 h-5 sm:w-6 sm:h-6 text-slate-400 group-hover:text-ocean dark:group-hover:text-volt opacity-40 group-hover:opacity-100 transition-opacity flex-shrink-0" />
               </a>
             </h2>
-            <div className="mt-1 flex items-center space-x-2">
+            <div className="mt-1 flex flex-wrap items-center gap-2">
               <a 
                 id="events-header-direct-link" 
                 href="#events" 
@@ -214,9 +219,16 @@ export default function EventExplorer({
                 <Link className="w-3 h-3 text-ocean dark:text-volt" />
                 <span>#events</span>
               </a>
+              <span
+                id="events-today-date-badge"
+                className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 bg-slate-100 dark:bg-dark-800 text-slate-700 dark:text-slate-300 rounded text-xs font-mono border border-slate-200 dark:border-dark-700"
+              >
+                <Calendar className="w-3 h-3 text-ocean dark:text-volt" />
+                <span>Today: {todayFormatted}</span>
+              </span>
             </div>
             <p id="events-subtitle" className="text-slate-600 dark:text-slate-400 text-sm sm:text-base mt-2 max-w-2xl">
-              Sanctioned events across <strong className="text-slate-900 dark:text-white">2026 and 2027</strong>. 
+              Sanctioned events across <strong className="text-slate-900 dark:text-white">{availableYears.join(' & ')}</strong>. 
               Ordered with <strong className="text-ocean dark:text-volt">still pending / upcoming races first</strong>, 
               followed by completed events.
             </p>
@@ -250,12 +262,17 @@ export default function EventExplorer({
               <Flame className="w-3.5 h-3.5 text-ocean dark:text-volt" />
               <span>{pendingCount} Upcoming</span>
             </span>
-            <span id="badge-2026-count" className="px-3 py-1.5 bg-slate-100 dark:bg-dark-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-dark-700 rounded-lg flex items-center space-x-1.5 font-semibold">
-              <span>{count2026} Races in 2026</span>
-            </span>
-            <span id="badge-2027-count" className="px-3 py-1.5 bg-slate-100 dark:bg-dark-800 text-ocean dark:text-volt border border-slate-200 dark:border-dark-700 rounded-lg flex items-center space-x-1.5 font-semibold">
-              <span>{count2027} Races in 2027</span>
-            </span>
+            {availableYears.map((yr, idx) => (
+              <span
+                key={yr}
+                id={`badge-${yr}-count`}
+                className={`px-3 py-1.5 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-dark-700 rounded-lg flex items-center space-x-1.5 font-semibold ${
+                  idx === availableYears.length - 1 ? 'text-ocean dark:text-volt' : 'text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                <span>{yearCounts[yr] || 0} Races in {yr}</span>
+              </span>
+            ))}
           </div>
         </div>
 

@@ -38,6 +38,7 @@ A fast, mobile-first web platform for **[Run Nova Scotia](https://runnovascotia.
 | **[cPanel Deployment](docs/DEPLOYMENT_CPANEL.md)** | Step-by-step instructions to host the React app and PocketBase together on cPanel. |
 | **[GitHub Pages CI/CD](docs/DEPLOYMENT_GITHUB_PAGES.md)** | Automated static preview deployments via GitHub Actions. |
 | **[Troubleshooting & FAQ](docs/TROUBLESHOOTING.md)** | Quick fixes for common cPanel, PocketBase, local dev, and build issues. |
+| **[2027 Management Board](docs/MANAGEMENT_BOARD_2027.md)** | Official 2027 volunteer board roster, AGM updates, and monthly meeting schedule. |
 
 ---
 
@@ -75,13 +76,13 @@ npm run build   # Build dist/ and static fallback public/events.ics
 ```text
 run-nova-scotia/
 ├── docs/                 # Project guides & backend plan
-├── pocketbase/           # Migrations, JS hooks (auto-slug, .ics feed, sync), cPanel watchdog
+├── pocketbase/           # Migrations (01–13), JS hooks (auto-slug, .ics, sync, private contact routing), watchdog
 ├── public/               # Static assets, Apache .htaccess, local uploads/, fallback events.ics
 ├── scripts/              # Local dev runner, PB seeder, partner race sync, .ics builder
 ├── src/
 │   ├── components/       # UI sections & modals (Navbar, HeroBanner, EventExplorer, Community, etc.)
 │   ├── context/          # RnsDataProvider (shared PocketBase + fallback state)
-│   ├── hooks/            # useEvents, useCommunity, useSponsors, useMembership, useSiteSettings
+│   ├── hooks/            # useEvents, useCommunity, useSponsors, useMembership, useSiteSettings, useResources
 │   ├── lib/ & services/  # PocketBase client & API normalizers
 │   └── data/             # Bundled static fallback data + date/UTM helpers
 └── tests/                # Vitest + React Testing Library unit tests

@@ -65,7 +65,7 @@ cronAdd("rns_external_partner_sync", "0 10 * * *", () => {
   };
 
   const eventsCol = $app.findCollectionByNameOrId("events");
-  const logsCol = $app.findCollectionByNameOrId("sync_logs");
+  const logsCol = $app.findCollectionByNameOrId("sys_sync_logs");
   const existing = $app.findRecordsByFilter("events", "id != ''", "event_date", 1000, 0);
 
   const isAlreadyTracked = (name, url, rawDate) => {

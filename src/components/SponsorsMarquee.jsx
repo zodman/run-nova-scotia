@@ -1,9 +1,11 @@
 import React from 'react';
 import { ExternalLink, Globe } from 'lucide-react';
 import { useSponsors } from '../hooks/useSponsors';
+import { getSeasonRangeLabel } from '../utils/seasonUtils';
 
 export default function SponsorsMarquee() {
   const { sponsors: sponsorsData } = useSponsors();
+  const seasonRange = getSeasonRangeLabel();
   return (
     <section id="sponsors-section" className="py-20 bg-white dark:bg-[#081324] relative overflow-hidden transition-colors duration-300">
       <div id="sponsors" className="absolute -top-12" />
@@ -12,7 +14,7 @@ export default function SponsorsMarquee() {
         {/* Title */}
         <div id="sponsors-header" className="text-center max-w-3xl mx-auto mb-14 space-y-3">
           <span id="sponsors-badge" className="text-xs uppercase font-athletic font-bold text-ocean dark:text-volt tracking-widest block">
-            Official 2026/2027 Partners & Sponsors
+            Official {seasonRange} Partners &amp; Sponsors
           </span>
           <h3 id="sponsors-title" className="text-2xl sm:text-4xl font-athletic font-bold uppercase text-slate-900 dark:text-white">
             Support Those Who Support <span className="text-ocean dark:text-volt">Nova Scotia Running</span>

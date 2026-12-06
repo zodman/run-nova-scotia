@@ -1,9 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, ShieldCheck, Shirt, Award, ArrowRight, Zap, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useMembership } from '../hooks/useMembership';
+import { getActiveSeasonYear, getSeasonRangeLabel } from '../utils/seasonUtils';
 
 export default function MembershipPricing({ onSelectPlan, onOpenMemberLookup }) {
   const { plans: membershipPlans, benefits: membershipBenefitsList } = useMembership();
+  const activeSeasonYear = getActiveSeasonYear();
+  const seasonRange = getSeasonRangeLabel();
   const scrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -42,7 +45,7 @@ export default function MembershipPricing({ onSelectPlan, onOpenMemberLookup }) 
         <div id="pricing-header" className="text-center max-w-3xl mx-auto mb-12 space-y-3">
           <div id="pricing-header-eyebrow" className="inline-flex items-center space-x-2 text-ocean dark:text-volt text-xs sm:text-sm font-athletic font-bold uppercase tracking-widest">
             <span className="w-6 h-0.5 bg-ocean dark:bg-volt" />
-            <span>Membership 2027</span>
+            <span>Membership {activeSeasonYear}</span>
             <span className="w-6 h-0.5 bg-ocean dark:bg-volt" />
           </div>
           <h2 id="pricing-title" className="text-3xl sm:text-5xl font-athletic font-bold uppercase tracking-tight text-slate-900 dark:text-white">
@@ -184,7 +187,7 @@ export default function MembershipPricing({ onSelectPlan, onOpenMemberLookup }) 
                 <div className="absolute inset-0 bg-ocean/25 dark:bg-volt/20 rounded-full blur-3xl transform group-hover:scale-110 transition-transform duration-500" />
                 <img 
                   src="./images/tshirt_zoomed.png" 
-                  alt="Official Run Nova Scotia 2026/2027 Long Sleeve Tech Shirt Close-up" 
+                  alt={`Official Run Nova Scotia ${seasonRange} Long Sleeve Tech Shirt Close-up`} 
                   className="relative z-10 max-h-[260px] sm:max-h-[320px] md:max-h-[350px] w-auto object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.35)] dark:drop-shadow-[0_15px_25px_rgba(254,240,0,0.25)] transition-transform duration-300 group-hover:scale-105"
                 />
               </div>

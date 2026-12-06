@@ -1,7 +1,9 @@
 import React from 'react';
 import { Flame, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
+import { getSeasonRangeLabel } from '../utils/seasonUtils';
 
-export default function CtaBanner({ onJoinClick }) {
+export default function CtaBanner({ onJoinClick, onOpenContact }) {
+  const seasonLabel = `${getSeasonRangeLabel()} Season`;
   return (
     <section id="cta-section" className="relative py-20 bg-gradient-to-r from-slate-100 via-white to-slate-100 dark:from-dark-900 dark:via-dark-850 dark:to-dark-900 border-t border-slate-200 dark:border-dark-750 overflow-hidden transition-colors duration-300">
       
@@ -20,7 +22,7 @@ export default function CtaBanner({ onJoinClick }) {
             <div className="lg:col-span-8 space-y-4">
               <div id="cta-badge" className="inline-flex items-center space-x-2 text-ocean dark:text-volt text-xs sm:text-sm font-athletic font-bold uppercase tracking-widest">
                 <Flame className="w-4 h-4 text-ocean dark:text-volt" />
-                <span>2026/2027 Season Is Live</span>
+                <span>{seasonLabel} Is Live</span>
               </div>
 
               <h2 id="cta-title" className="text-3xl sm:text-5xl font-athletic font-bold uppercase text-slate-900 dark:text-white tracking-tight leading-none">
@@ -44,14 +46,15 @@ export default function CtaBanner({ onJoinClick }) {
                 <ArrowRight className="w-5 h-5" />
               </button>
 
-              <a
+              <button
                 id="cta-contact-email-btn"
-                href="mailto:admin@runnovascotia.ca"
+                type="button"
+                onClick={() => onOpenContact?.()}
                 className="w-full py-3.5 px-6 bg-slate-100 hover:bg-slate-200 dark:bg-dark-850 dark:hover:bg-dark-800 text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white border border-slate-300 dark:border-dark-700 rounded-xl font-athletic text-sm uppercase tracking-wider text-center transition-colors flex items-center justify-center space-x-2 cursor-pointer shadow-sm"
               >
                 <Mail className="w-4 h-4 text-ocean dark:text-volt" />
-                <span>admin@runnovascotia.ca</span>
-              </a>
+                <span>Contact Run NS</span>
+              </button>
             </div>
 
           </div>

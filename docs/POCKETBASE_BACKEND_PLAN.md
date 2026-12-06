@@ -81,8 +81,8 @@ flowchart LR
 ```text
 run-nova-scotia/
 ├── pocketbase/
-│   ├── pb_migrations/            # Schema & legacy Run NS event migrations (01–06)
-│   ├── pb_hooks/                 # auto_slug, live /api/events.ics, daily sync
+│   ├── pb_migrations/            # Schema, legacy events, private contacts & grouping migrations (01–14)
+│   ├── pb_hooks/                 # auto_slug, live /api/events.ics, daily sync, public_submissions
 │   └── scripts/cpanel-watchdog.sh # Keeps PocketBase alive via cPanel Cron
 ├── public/
 │   ├── .htaccess                 # Apache reverse proxy (/api/*, /_/*) + SPA fallback
@@ -119,27 +119,42 @@ PocketBase writes uploaded files into `pb_data/storage/`. By symlinking that fol
 
 ## 4. Data Collections & Server Hooks
 
-### Current Collections (9 Active)
+### Current Collections (14 Grouped: 13 Base + 1 View)
 
-All current collections use plain, admin-friendly field names (such as an `event_date` calendar picker) and are documented field-by-field in **[PocketBase Collections Reference](./POCKETBASE_COLLECTIONS.md)**:
+All collections are grouped alphabetically in the PocketBase sidebar (`community_*`, `events*`, `inbox_*`, `members*`, `resources_*`, `site_settings`, `sys_*`) and documented field-by-field in **[PocketBase Collections Reference](./POCKETBASE_COLLECTIONS.md)**:
 
 | Collection | Public Access | What It Powers |
 | :--- | :--- | :--- |
-| `events` | Published only | Hero spotlight, Race Calendar, Event Modal, `/api/events.ics` |
-| `run_clubs` | Active only | Nova Scotia Run Clubs directory |
-| `sponsors` | Active only | Official Sponsors & Partners grid |
-| `board_members` | Active only | Management Board cards |
-| `life_members` | Public read | Honorary Life Members |
-| `membership_plans` | Active only | Membership pricing carousel & modal |
-| `membership_benefits` | Public read | Membership perks grid |
-| `site_settings` | Public read | Ticker banner, stat counters, registrar & Race Roster link |
-| `sync_logs` | Admin only | External partner sync audit trail |
+| `community_board` | Active only | 2027 Volunteer Management Board (18 roles) — optional coordinator contact routing |
+| `community_clubs` | Active only | Nova Scotia Run Clubs directory (29 clubs) |
+| `community_directory` | Active only | Merged Honorary Life Members (20) & Running Organizations (14) |
+| `community_sponsors` | Active only | Official Sponsors & Partners grid (15 sponsors) |
+| `events` | Published only | Hero spotlight, Race Calendar (69 races), Event Modal, `/api/events.ics` |
+| `events_standings` | Public read | 2026 live standings & 2001–2025 archive (100 entries) |
+| `inbox_contact_view` | Admin only *(View)* | Read-only SQLite view joining contact submissions + `community_board` + `site_settings` (`destination_email`) |
+| `inbox_submissions` | Create only | **Unified public inbox** for all 5 forms (Contact, Single-Shift Volunteer, Submit Race, Series App, Newsletter) |
+| `members` | Active only | **Find Your Member #** lookup (723 members) |
+| `membership_plans` | Active only | Membership pricing carousel & modal (7 tiers) |
+| `resources_documents` | Active only | Governance PDFs & Race Director downloads (`public/uploads/`) |
+| `resources_volunteers` | Active only | 5 upcoming timed volunteer events linked to `events` & `community_board` |
+| `site_settings` | Public read | Ticker, stat counters, membership benefits, registrar name & main `contact_emails` (emails stripped publicly) |
+| `sys_sync_logs` | Admin only | External partner sync audit trail |
 
 ### Embedded Server Hooks (`pocketbase/pb_hooks/`)
 
 - **`auto_slug.pb.js`:** Automatically fills `year` from `event_date` and generates a unique kebab-case `slug` when admins save a race.
 - **`calendar_feed.pb.js`:** Serves a live RFC-5545 calendar at `GET /api/events.ics` (supports `?category=` and `?year=` filters plus `ETag` caching). Any edit in PocketBase Admin updates subscribers automatically.
 - **`sync_cron.pb.js`:** Runs daily at 06:00 AST to pull upcoming Nova Scotia races from **3 external partner feeds**—Atlantic Chip, Route 541, and Race Roster—and saves newly found races as **`draft`** for board review.
+- **`public_submissions.pb.js`:** Forces safe initial statuses (`pending` / `new` / `active: true`) on public submission collections, resolves private destination emails server-side into `resolved_email`, and runs `onRecordEnrich` to strip all private email fields from non-superuser API responses while keeping them **unblurred and editable** inside PocketBase Admin (`/_/`).
+
+### Single Center of Control for Communications (Anti-Scraper Design)
+
+All Run Nova Scotia email routing is managed in **one place** — PocketBase Admin (`/_/`):
+
+- **Main inbox (`admin@...`):** General inquiries default to `site_settings.contact_emails["general"]`.
+- **Optional board coordinator routing:** Admins only maintain `contact_emails` (for example, Katie Reynolds with `{"volunteer_management": "foo@bar.com"}`); `contact_keys` is computed automatically as a **read-only** API field by `onRecordEnrich` (removed as an editable column in `1765000014_readonly_contact_keys.js`). Board members with an empty `contact_emails` object stay private.
+- **Unblurred for admins, zero emails for scrapers:** All `mailto:` links and personal email addresses are stripped from `src/`. Email fields remain `hidden: false` (unblurred) in PocketBase Admin (`/_/`), while `onRecordEnrich` in `public_submissions.pb.js` strips them dynamically from every public API response (including expanded relations).
+- **Read-only admin inbox view (`inbox_contact_view`):** A SQLite `view` collection (`1765000013_group_collections.js`) joins `inbox_submissions` (`type = 'contact'`), `community_board`, and `site_settings` so admins can read sender details, assigned board role, and live `destination_email` in one view while `inbox_submissions` accepts all 5 public form writes.
 
 > **Retired WordPress Feeds:** Legacy `runnovascotia.ca` WordPress feeds were migrated once via `1765000003_import_rns_events.js` and are excluded from automated sync. Official Run NS races are now managed directly in PocketBase Admin (`/_/`).
 
@@ -237,11 +252,15 @@ All backend helpers, API normalizers, sync logic, and UI wiring follow **Red →
 - [x] Extract pure matching helpers into `scripts/sync-utils.mjs` with full unit tests.
 - [x] Upgrade `scripts/sync-events.mjs` and add `pb_hooks/sync_cron.pb.js` for the 3 partner feeds (inserting new races as `draft`).
 
-### Phase 5 — Legacy `runnovascotia.ca` Feature Parity *(Next)*
-- [ ] Complete the missing tools, public forms, resource hubs, downloads, and live data updates in **[Section 9](#9-todo-legacy-runnovascotiaca-feature-parity)**.
+### Phase 5 — Legacy `runnovascotia.ca` Feature Parity *(Complete)*
+- [x] Merged all missing UI sections, real data, downloads, and grouped navigation from `main`.
+- [x] Added migration `1765000007_phase5_parity_collections.js` (9 new collections) and `pb_hooks/public_submissions.pb.js`.
+- [x] Wired `searchMembers`, `fetchResources` (`useResources`), and live PocketBase form submissions (`event_submissions`, `series_applications`, `contact_messages`, `newsletter_subscribers`) with offline static/mailto fallback.
+- [x] Seeded all 723 members, 8 official PDF/DOCX documents (into `public/uploads/`), 2027 Board (19), Life Members (20), Sponsors (15), Run Clubs (29), Standings Archive (100 entries, 2001–2026), and Running Organizations (14).
+- [x] Added Vitest TDD suite `tests/phase5Parity.test.js` (**8 suites / 46 tests passing**), single-shift volunteer sign-up linked to Board Coordinator, and centralized anti-scraper private board contact routing (`1765000010_private_board_contacts.js`).
 
-### Phase 6 — cPanel Production Cutover *(Pending)*
-- [ ] Complete Phase 5 pre-cutover items.
+### Phase 6 — cPanel Production Cutover *(Next)*
+- [x] Complete Phase 5 pre-cutover items.
 - [ ] Run cPanel pre-flight checks (SSH, `mod_proxy`, background process, AutoSSL).
 - [ ] Upload Linux `amd64` PocketBase binary, migrations, and hooks to `~/pocketbase/`, symlink `uploads`, and run `migrate up` + `pb:seed`.
 - [ ] Add the 5-minute `cpanel-watchdog.sh` Cron Job.
@@ -258,114 +277,70 @@ All backend helpers, API normalizers, sync logic, and UI wiring follow **Red →
 ### 9.1 Member Lookup & Public Forms
 
 #### Find Your Member # (`/find-your-member-number/`)
-Currently, [MemberLookupModal.jsx](../src/components/MemberLookupModal.jsx) exists in the repo, but it is **not wired into the app** and only searches 10 fake records (`mockMembers`). The live site searches **733 real members**.
-- [ ] Create a `members` PocketBase collection (`full_name`, `member_number`, `season_year`, `active`) with public read-only search.
-- [ ] Add a CSV/JSON import script so Registrar **Tara Thornton** can update the roster easily.
-- [ ] Wire `MemberLookupModal` into [App.jsx](../src/App.jsx), add buttons in [Navbar.jsx](../src/components/Navbar.jsx) and [MembershipPricing.jsx](../src/components/MembershipPricing.jsx), and remove `mockMembers`.
+- [x] Created `members` PocketBase collection (`full_name`, `member_number`, `season_year`, `active`) with public read-only search and seeded all **723 real members**.
+- [x] Wired `MemberLookupModal` into [App.jsx](../src/App.jsx), [Navbar.jsx](../src/components/Navbar.jsx), [MembershipPricing.jsx](../src/components/MembershipPricing.jsx), and [Footer.jsx](../src/components/Footer.jsx) with live PocketBase search + static fallback, and removed `mockMembers`.
+- [ ] *(Optional Admin Helper)* Add a CSV upload script for annual roster refreshes by Registrar Tara Thornton.
 
 #### Submit Race to Events Calendar (`/submit-race-to-events-calendar/`)
-Missing completely. Lets any Nova Scotia race organizer submit a community race for the general calendar.
-- [ ] Create an `event_submissions` collection (or `POST /api/submit-race` hook) with honeypot anti-spam, rate limiting, and admin email notification.
-- [ ] Build a "Submit a Race" modal triggered from [EventExplorer.jsx](../src/components/EventExplorer.jsx) and [Navbar.jsx](../src/components/Navbar.jsx).
-- [ ] Include all live form fields: Race Title, Location, Date, Start Time, Short Description, Website/Social link, Contact Name (First/Last), Contact Email, plus a link to the Series Application.
+- [x] Created `event_submissions` collection + `public_submissions.pb.js` status guard + client honeypot.
+- [x] Built "Submit a Race" modal ([SubmissionModals.jsx](../src/components/SubmissionModals.jsx)) wired to PocketBase with offline `mailto:` fallback.
+- [ ] *(Phase 6 SMTP)* Enable PocketBase email alert to `admin@runnovascotia.ca` once cPanel SMTP is configured.
 
 #### Road Race & Performance Series Application (`/road-race-series-application/`)
-Missing completely. Race Directors use this form to apply for official inclusion in the annual series.
-- [ ] Create a `series_applications` collection (public create with anti-spam, admin-only read) and email alerts to `raceseries@runnovascotia.ca`.
-- [ ] Host the official **Road Race Series Agreement PDF** in `public/uploads/` via PocketBase.
-- [ ] Build the application form covering race details, course type, timing method, fees, full contact address, Road Race / Performance Series opt-ins, Athletics Canada certification timeline, and mandatory agreement checkbox.
+- [x] Created `series_applications` collection + status guard hook and uploaded **2026 Road Race Series Agreement PDF** into `public/uploads/` via `documents`.
+- [x] Built the full application modal in [SubmissionModals.jsx](../src/components/SubmissionModals.jsx) covering all live fields and mandatory agreement checkbox.
+- [ ] *(Phase 6 SMTP)* Enable email alert to `raceseries@runnovascotia.ca` once cPanel SMTP is configured.
 
 #### Contact Us Form & Real Newsletter Sign-Up (`/contact-us/`)
-Clicking **Contact** currently just scrolls to the footer `mailto:` link, and the footer newsletter form only toggles a local "Thank you" message without saving the email.
-- [ ] Create `contact_messages` (forwards inquiries to `admin@runnovascotia.ca`) and `newsletter_subscribers` collections with honeypot + rate limiting.
-- [ ] Add a Contact Us modal/section with the inquiry form (`Name`, `Email`, `Message`) and official mailing address: **5516 Spring Garden Road, 4th Floor, Halifax, NS B3J 1G6**.
-- [ ] Connect the newsletter form in [Footer.jsx](../src/components/Footer.jsx) to `newsletter_subscribers`.
+- [x] Created `contact_messages` and `newsletter_subscribers` collections with honeypot protection.
+- [x] Centralized all contact links across the site into the Contact Us modal ([SubmissionModals.jsx](../src/components/SubmissionModals.jsx)) with a Board Member / Department selector, mailing address (**5516 Spring Garden Road, 4th Floor, Halifax, NS B3J 1G6**), and server-side hidden email resolution (`1765000010_private_board_contacts.js`). Wired [Footer.jsx](../src/components/Footer.jsx) newsletter sign-ups to `newsletter_subscribers`.
 
 ---
 
-### 9.2 Missing Resource Pages, Archives & Downloads
+### 9.2 Resource Pages, Archives & Downloads
 
 #### Volunteer Hub (`/volunteer/`)
-Footer "Volunteer With Us" currently jumps to `#contact`.
-- [ ] Create a `volunteer_opportunities` collection (`title`, `event_date`, `location`, `description`, `signup_url`, `active`).
-- [ ] Build a Volunteer section/modal showing open shifts (e.g., *Aerobics First Bagel Run Support*), shift details (~2 hours), the **60 Road Race Series volunteer points** rule, and coordinator contact (**Katie Reynolds**, `katie.reynolds2@gmail.com`).
+- [x] Created `volunteer_opportunities` (5 upcoming timed volunteer events linked to `events` and to Board Coordinator Katie Reynolds via `coordinator` + `contact_key: "volunteer_management"`) and `volunteer_signups` (single-shift public create-only intake with status guard, honeypot, and hidden `resolved_email`).
+- [x] Built a responsive Volunteer Hub grid ([ResourcesSection.jsx](../src/components/ResourcesSection.jsx)) and native single-shift **Volunteer Shift Sign-Up Form** modal ([SubmissionModals.jsx](../src/components/SubmissionModals.jsx)) with optional Member # for **60 volunteer points**, preferred role, shirt size, and zero exposed personal emails.
 
 #### Race Directors Hub & Document Downloads (`/race-directors-information/`)
-Missing completely.
-- [ ] Create a `documents` collection storing official files in `public/uploads/` and upload all 5 Race Director downloads:
-  1. Athletics Canada – Race Director's Guide (PDF)
-  2. Run Canada – Guidelines for Inclusion of Children & Youth (PDF)
-  3. Run NS Equipment Rental Contract (PDF)
-  4. Run NS Road Race Series Waiver (DOCX)
-  5. Land Acknowledgement for Road Race Series Races (DOCX)
-- [ ] Build a Race Directors resource modal/section listing Media & Series Contacts (John Hancock, Jeremy Fraser, Madalyn Higgins, Terrence Sooley) and the 4 certified NS Course Measurers (Perry Abriel, Nancy Holland, Mary Kulik, Scott Lawson).
+- [x] Created `documents` collection, uploaded all official PDF/DOCX downloads into `public/uploads/`, and built the Race Directors tab with Media/Series contacts and 4 certified NS Course Measurers.
 
 #### Live Standings & Previous Statistics Archive (`/previous-statistics/`)
-Neither the current 2026 standings nor the 2001–2025 historical archive exist yet.
-- [ ] Create a `statistics_archive` collection (`season_year`, `series`, `division`, `label`, `external_url`, `pdf_file`, `is_current_season`).
-- [ ] Migrate the ~40 archived PDFs (2001–2017) into `public/uploads/` and link all 2018–2026 Google Sheets (Road Race, Performance/Timex, Youth Performance, Participation, and Other).
-- [ ] Add **2026 Live Standings** buttons to [SeriesTabs.jsx](../src/components/SeriesTabs.jsx) and build a filterable **Previous Statistics (2001–2026)** view.
+- [x] Created `statistics_archive` collection seeded with 100 entries (2026 live standings + 2001–2025 historical links), surfaced in [SeriesTabs.jsx](../src/components/SeriesTabs.jsx) and [ResourcesSection.jsx](../src/components/ResourcesSection.jsx).
+- [ ] *(Optional Mirror)* Archive the ~40 legacy 2001–2017 PDFs locally before retiring WordPress media hosting.
 
 #### Year-End Celebration / Awards Banquet (`/age-class-awards-banquet/`)
-Currently only mentioned in passing; Navbar "Awards Celebration" just jumps to `#events`.
-- [ ] Store Year-End Celebration details in PocketBase (date, venue at Halifax Curling Club, schedule, ticket/membership-bundle pricing, Route 541 registration link, 29 silent auction donors, organizer Nancy Holland).
-- [ ] Add a dedicated Year-End Celebration modal/section linked from Navbar and Membership perks.
+- [x] Built the dedicated Year-End Celebration tab in [ResourcesSection.jsx](../src/components/ResourcesSection.jsx) (Halifax Curling Club schedule, ticket/membership bundles, Route 541 registration, silent auction donors, Nancy Holland contact).
 
 #### Running Organizations Directory (`/running-organizations/`)
-Missing completely.
-- [ ] Create a `running_organizations` collection with the 14 partner links grouped under **Nova Scotia** (2), **Canada** (10), and **Worldwide** (2: BAA & NYRR).
-- [ ] Display it as a tab in [CommunitySection.jsx](../src/components/CommunitySection.jsx) or inside a Resources modal.
+- [x] Created `running_organizations` collection (14 partner links across NS, Canada, Worldwide) and rendered it inside [CommunitySection.jsx](../src/components/CommunitySection.jsx).
 
 #### About Page Governance Documents (`/about-run-nova-scotia/`)
-Footer "Constitution & By-Laws" currently jumps to `#about`, where no files exist.
-- [ ] Upload the **2026 Constitution (effective Nov 9, 2026)** PDF and **2025 AGM Minutes** PDF to the `documents` collection.
-- [ ] Add download links inside [AboutSection.jsx](../src/components/AboutSection.jsx) and point the Footer link directly to them.
+- [x] Uploaded **2026 Constitution (effective Nov 9, 2026)** and **2025 AGM Minutes** PDFs to `documents` and added download buttons in [AboutSection.jsx](../src/components/AboutSection.jsx) and [Footer.jsx](../src/components/Footer.jsx).
 
 ---
 
 ### 9.3 Series Rules, Scoring & Prize Corrections
 
-- [ ] **Fix Road Race Series Scoring ([SeriesTabs.jsx](../src/components/SeriesTabs.jsx) & [Navbar.jsx](../src/components/Navbar.jsx)):**
-  - Correct the point scale to official rules: **1st = 55, 2nd = 49, 3rd = 48, 4th = 47 … down to 1 pt for 50th+**.
-  - Update "Best 7 races" to **Best 8 finishes** (or 7 finishes + 1 volunteer shift worth **60 pts**); minimum **5 races** (or 4 + 1 volunteer shift) to qualify; top 5 per category.
-  - Add **Age Categories A–Q** (Under 20 to 95–99 as of Dec 31), **Masters tiers** (Open through Rhodium 90–99), **7-day post-race membership grace period**, and tiebreaker rules.
-- [ ] **Add Performance Series Prize Table & Fine Print ([SeriesTabs.jsx](../src/components/SeriesTabs.jsx)):**
-  - Add prize breakdown: **Open** (`$650 / $450 / $350 / $250 / $200`), **Masters 40+/50+/60+/70+** (`$200` each), **Youth Performance** (2 of 3 designated 5Ks), and **Random Draw**.
-  - Document the Natal Day 6-Mile → 10K conversion, Open vs Age-Group non-stacking rule, 7-day grace period, and tiebreakers.
-- [ ] **Complete Youth Running Series Details (`/youth-running-series/`):**
-  - Add 1996 founding history, 0.5 km–2.2 km distance range, parent/guardian walk-or-run note, `https://www.youthrunningseries.ca/` link, and `mailto:youthrunningseries@gmail.com`.
+- [x] **Road Race Series Scoring ([SeriesTabs.jsx](../src/components/SeriesTabs.jsx)):** Updated to official scale (`55 / 49 / 48 / 47 … 1`), Best 8 finishes (+ 60 volunteer pts), min 5 races, Age Categories A–Q, Masters tiers (Open–Rhodium), 7-day grace period, and tiebreakers.
+- [x] **Performance Series Prizes & Fine Print ([SeriesTabs.jsx](../src/components/SeriesTabs.jsx)):** Added official prize table (`$650`–`$200` Open, `$200` Masters, Youth 2-of-3 5Ks, Random Draw), Natal Day 6-mile conversion, and 2026 live standings links.
+- [x] **Youth Running Series Details ([SeriesTabs.jsx](../src/components/SeriesTabs.jsx)):** Added 1996 origin, 0.5 km–2.2 km distances, family walk/run note, `youthrunningseries.ca`, and a Contact YRS Representative button routed to Board Liaison Leah Jabbour (`youth_series`).
 
 ---
 
 ### 9.4 Real Data Sync & Cutover Cleanup
 
-- [ ] **Sync the Real 2027 Management Board (20 Roles):** Replace the 6 placeholder board profiles in [communityData.js](../src/data/communityData.js) and PocketBase with the 20 official 2027 board members from `runnovascotia.ca/management-board/` (Chair **Kevin Terry**, Vice-Chair **Beth Horne**, Treasurer **Matthew Coady**, Registrar **Tara Thornton**, etc.).
-- [ ] **Sync the Real Honorary Life Members (20 Names):** Replace the 12 placeholder names with the 20 official inductees (*Arnold Robertson, Bill Roblee, Bob Brake, Brent MacDonald, David Nevitt, Freeman Churchill, Gordon Warnica, Grant Walker, Jerome Bruhm, Laura Roblee, Mark Stein, Mike Pettipas, Nancy Holland, Perry Abriel, Ralph Saulnier, Ray Williams, Stephen Morley, Tom Harmes, Mel Pearce, Chris Anderson*).
-- [ ] **Add 2 Missing 2026 Sponsors:** Add **Acadia Broadcasting** and **Clayton Orthodontics** (with logos in `public/uploads/`) to match all 15 sponsors on `runnovascotia.ca/our-sponsors/`.
-- [ ] **Fix Hardcoded Registrar & Membership Modal:**
-  - Replace hardcoded **Pam Dimock (`pam.dimock@gmail.com`)** in [MembershipModal.jsx](../src/components/MembershipModal.jsx) and [MemberLookupModal.jsx](../src/components/MemberLookupModal.jsx) with dynamic `site_settings` (**Tara Thornton**, `run.ns.reg@gmail.com`).
-  - Render e-Transfer pricing cards dynamically from `useMembership()`, and include the **Under-30 ($20)** tier and **in-person race booth (cash only)** option from `/join-us/`.
-- [ ] **Audit Run Clubs List:** Add **Valley Run Collective** (`@werunthevalley`) from `runnovascotia.ca/run-clubs-groups/` and confirm whether `Valley Harriers` and `Pictou County Athletics` stay listed.
-- [ ] **Brand & Link Hygiene:**
-  - Standardize founding year to **1983** across all components (currently `1984` in several UI sections).
-  - Fix the Strava link in [Navbar.jsx](../src/components/Navbar.jsx) to `https://www.strava.com/clubs/runns`.
-  - Replace hardcoded `"Explore All 29 Races"` / `"all 67 races"` copy with live `events.length`.
-  - Remove remaining outbound links to `https://runnovascotia.ca/*` in [Navbar.jsx](../src/components/Navbar.jsx), [SeriesTabs.jsx](../src/components/SeriesTabs.jsx), [SponsorsMarquee.jsx](../src/components/SponsorsMarquee.jsx), and [sponsorsData.js](../src/data/sponsorsData.js) before retiring WordPress.
+- [x] **2027 Management Board (18 Roles):** Replaced placeholder profiles and seeded into PocketBase `board_members` with hidden `contact_emails` JSON routing maps (`{"volunteer_management": "foo@bar.com"}`, etc.).
+- [x] **Official Honorary Life Members (20 Names):** Replaced placeholder names and synced PocketBase `life_members`.
+- [x] **2026 Sponsors (15 Total):** Added **Acadia Broadcasting** and **Clayton Orthodontics** with logos in `public/images/sponsors/` and `public/uploads/`.
+- [x] **Registrar & Membership Modal:** Updated to **Tara Thornton** dynamically from `site_settings` with private contact-modal routing (`contact_key: "registrar"`, zero exposed emails), rendered e-Transfer tiers from `useMembership()`, and added Under-30 ($20) and cash-booth notes.
+- [x] **Run Clubs (29 Total):** Added **Valley Run Collective** (`@werunthevalley`), sanitized club email links to private contact routing (`linkType: "contact"`), and synced to `run_clubs`.
+- [x] **Brand & Link Hygiene:** Standardized founding year to **1983**, fixed Strava URL (`/clubs/runns`), grouped top-level navigation cleanly (`Community ▾`), replaced hardcoded race counts with live `events.length`, stripped all raw emails/`mailto:` from `src/`, and removed retired `runnovascotia.ca/*` links.
 
 ---
 
-### 9.5 New PocketBase Collections & Tests for Phase 5
+### 9.5 Phase 5 Collections & Unit Tests
 
-| New Collection | Public Access | Purpose |
-| :--- | :--- | :--- |
-| `members` | Read-only search (`active = true`) | **Find Your Member #** lookup (733+ members) |
-| `event_submissions` | Create only (rate-limited) | **Submit Race to Events Calendar** |
-| `series_applications` | Create only (rate-limited) | **Road Race / Performance Series Application** |
-| `contact_messages` | Create only (rate-limited) | **Contact Us** inquiry form |
-| `newsletter_subscribers` | Create only (unique email) | **Footer Newsletter** sign-ups |
-| `volunteer_opportunities` | Public read (`active = true`) | **Volunteer Hub** shifts & sign-up links |
-| `documents` | Public read (`active = true`) | Constitution, AGM Minutes, Waivers, Contracts, Guides |
-| `statistics_archive` | Public read | **2026 Standings** & **2001–2025 Previous Statistics** |
-| `running_organizations` | Public read (`active = true`) | **Running Organizations** directory |
-
-- [ ] **Unit Tests (TDD):** Add Vitest suites covering member search, form validation & anti-spam rules, document/archive normalizers, and the updated series rules UI.
+- [x] **14 Grouped Collections Deployed & Seeded:** Consolidated from 20 → 14 alphabetically grouped collections (`community_board`, `community_clubs`, `community_directory`, `community_sponsors`, `events`, `events_standings`, `inbox_contact_view`, `inbox_submissions`, `members`, `membership_plans`, `resources_documents`, `resources_volunteers`, `site_settings`, `sys_sync_logs`).
+- [x] **Unit Tests (TDD):** Added [tests/phase5Parity.test.js](../tests/phase5Parity.test.js) and [tests/seasonUtils.test.js](../tests/seasonUtils.test.js) covering `searchMembers`, `fetchResources`, single-shift volunteer signup, board contact routing, anti-scraper zero-email guards, and offline fallback (**8 suites / 46 tests passing**).

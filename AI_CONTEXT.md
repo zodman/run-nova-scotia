@@ -21,7 +21,7 @@ A concise onboarding reference for engineers and AI assistants working on the **
 | **Backend** | PocketBase v0.40.6 | Single Go binary + SQLite WAL, Admin UI (`/_/`), local `public/uploads/`, JS hooks |
 | **Styling** | Tailwind CSS 3.4 | Dark/light theme toggle, custom `ocean` / `volt` / `dark` palette, `Oswald` + `Jost` fonts |
 | **Icons** | Lucide React | Aliased to `src/icons.js` in `vite.config.js` for strict tree-shaking |
-| **Testing** | Vitest + Testing Library | 6 suites / 32 unit tests (`tests/`) using Red → Green → Refactor TDD |
+| **Testing** | Vitest + Testing Library | 8 suites / 46 unit tests (`tests/`) using Red → Green → Refactor TDD |
 | **Hosting** | cPanel (Apache + PocketBase) | `.htaccess` reverse proxy to `127.0.0.1:8090`, local `public_html/uploads/`, cron watchdog |
 
 ---
@@ -31,8 +31,8 @@ A concise onboarding reference for engineers and AI assistants working on the **
 ```text
 run-nova-scotia/
 ├── pocketbase/
-│   ├── pb_migrations/        # Schema & legacy Run NS event migrations (01–06)
-│   ├── pb_hooks/             # auto_slug.pb.js, calendar_feed.pb.js, sync_cron.pb.js
+│   ├── pb_migrations/        # Schema, legacy events, private contacts & grouping migrations (01–13)
+│   ├── pb_hooks/             # auto_slug, calendar_feed, sync_cron, public_submissions
 │   └── scripts/              # cpanel-watchdog.sh (5-min cPanel cron)
 ├── public/
 │   ├── uploads/              # Local PocketBase storage target (symlinked from pb_data/storage)
@@ -50,7 +50,7 @@ run-nova-scotia/
 │   ├── lib/pocketbase.js     # Singleton PocketBase client & asset URL helpers
 │   ├── services/rnsApi.js    # Record normalizers + automatic static fallback
 │   ├── context/              # RnsDataContext.jsx
-│   ├── hooks/                # useEvents, useCommunity, useSponsors, useMembership, useSiteSettings
+│   ├── hooks/                # useEvents, useCommunity, useSponsors, useMembership, useSiteSettings, useResources
 │   ├── components/           # UI sections and lazy-loaded modals
 │   ├── data/                 # Bundled offline fallback datasets + date/UTM helpers
 │   ├── utils/calendarUtils.js# Calendar export & live feed URL helpers
@@ -63,10 +63,11 @@ run-nova-scotia/
 
 ## 4. Data & Backend Architecture
 
-### PocketBase Collections
-Dynamic content lives across **9 collections** (`events`, `run_clubs`, `sponsors`, `board_members`, `life_members`, `membership_plans`, `membership_benefits`, `site_settings`, `sync_logs`). See **[docs/POCKETBASE_COLLECTIONS.md](docs/POCKETBASE_COLLECTIONS.md)** for every field.
+### PocketBase Collections & Single Center of Control for Communications
+Dynamic content and intake live across **14 grouped collections** (13 base + 1 read-only admin view `inbox_contact_view`): `community_board`, `community_clubs`, `community_directory`, `community_sponsors`, `events`, `events_standings`, `inbox_contact_view`, `inbox_submissions`, `members`, `membership_plans`, `resources_documents`, `resources_volunteers`, `site_settings`, `sys_sync_logs`. See **[docs/POCKETBASE_COLLECTIONS.md](docs/POCKETBASE_COLLECTIONS.md)** for every field.
 
 - `events` uses an `event_date` calendar picker; `auto_slug.pb.js` auto-fills `year` and unique `slug`.
+- **Anti-scraper centralized email routing:** Main communication defaults to `site_settings.contact_emails["general"]` (`admin@...`); direct `community_board` contact (`contact_keys` + `contact_emails` JSON map e.g. `{"volunteer_management": "foo@bar.com"}`) is **optional**. Email fields remain `hidden: false` (unblurred in PocketBase Admin `/_/`), while `onRecordEnrich` in `public_submissions.pb.js` strips them from every non-superuser API response. All 5 public forms write into unified `inbox_submissions`, and `inbox_contact_view` gives admins a joined read-only view of incoming contact messages with live `destination_email`.
 - If PocketBase is offline or disabled, `src/services/rnsApi.js` falls back cleanly to `src/data/*`.
 
 ### External Partner Event Sync (3 Sources)
@@ -89,8 +90,10 @@ Legacy `runnovascotia.ca` WordPress feeds were imported once (`1765000003_import
 2. **Relative Base Path (`base: './'`):** Never hardcode root-absolute paths like `/images/logo.png`. Always use `./images/...` or resolve via `import.meta.env.BASE_URL` so the app works on root domains, subfolders, and GitHub Pages.
 3. **Icon Alias (`src/icons.js`):** `vite.config.js` aliases `lucide-react` to `src/icons.js`. Any new icon you import **must** be exported in `src/icons.js` or the build will fail.
 4. **Dropbox File Locks:** This workspace lives inside Dropbox. Keep `build.emptyOutDir: false` in `vite.config.js` to avoid `EPERM` lock errors during builds.
-5. **Code Splitting:** Keep `EventModal`, `MembershipModal`, `CommunitySection`, and `SponsorsMarquee` behind `React.lazy()`.
+5. **Code Splitting:** Keep `EventModal`, `MembershipModal`, `MemberLookupModal`, `SubmissionModals`, `CommunitySection`, `ResourcesSection`, and `SponsorsMarquee` behind `React.lazy()`.
 6. **Menu-Aim Algorithm (`Navbar.jsx`):** The desktop mega-dropdown uses Ben Kamens' triangle-aiming algorithm (`mouseLocsRef` + `isPointInTriangle`) to stop diagonal mouse movement from closing menus. Do not simplify it accidentally.
+7. **Zero Exposed Emails (`src/`):** Never add real personal email addresses or `mailto:` links into frontend code, static fallbacks, or public PocketBase fields. Route all inquiries through `SubmissionModals` (`mode="contact"`) using a `board_members` link + `contact_key`, and configure destination mailboxes strictly in PocketBase hidden `contact_emails` JSON fields.
+8. **PocketBase Goja Hook Isolation:** PocketBase runs each `onRecordCreate` / `onRecordValidate` callback in an isolated Goja VM—keep helper functions inside each hook callback rather than referencing file-level helper functions.
 
 ---
 
@@ -112,5 +115,5 @@ npm run sync:events         # Audit the 3 external partner race feeds
 
 ## 7. Current Status & Next Steps
 
-- **Done (Phases 0–4):** PocketBase setup, 9 collections, local `public/uploads/`, 69 events + 28 clubs + 13 sponsors seeded, live `/api/events.ics`, 3-source partner sync, and 6 green Vitest suites (32/32 tests).
-- **Next (Phase 5 & 6):** Legacy `runnovascotia.ca` feature parity (Member # lookup, public race/series/contact forms, Volunteer & Race Director hubs, 2001–2026 statistics archive, real 2027 Board/Life Members/Sponsors sync) followed by cPanel cutover. See **[docs/POCKETBASE_BACKEND_PLAN.md](docs/POCKETBASE_BACKEND_PLAN.md)**.
+- **Done (Phases 0–5):** PocketBase setup, 14 grouped collections (13 base + `inbox_contact_view`), local `public/uploads/`, 69 events + 29 clubs + 15 sponsors + 723 members + 8 official PDFs + 5 upcoming volunteer events (single-shift sign-up linked to Board Coordinator) + 2027 Management Board (18 roles, optional direct contact) + Single Center of Control private contact routing (unblurred in `/_/`, stripped publicly via `onRecordEnrich`), live `/api/events.ics`, 3-source partner sync, and 8 green Vitest suites (46/46 tests).
+- **Next (Phase 6):** cPanel production cutover (pre-flight checks, Linux PocketBase binary + watchdog cron, `dist/` deploy, daily backups, and cPanel SMTP). See **[docs/POCKETBASE_BACKEND_PLAN.md](docs/POCKETBASE_BACKEND_PLAN.md)**.

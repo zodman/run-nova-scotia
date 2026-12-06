@@ -1,23 +1,43 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Search, ShieldAlert, Mail, ArrowRight } from 'lucide-react';
-import membersData from '../data/membersData.json';
-import { organizationContact } from '../data/resourcesData';
+import { searchMembers } from '../services/rnsApi';
+import { useSiteSettings } from '../hooks/useSiteSettings';
+import { getSeasonRangeLabel } from '../utils/seasonUtils';
 
-export default function MemberLookupModal({ isOpen, onClose, onJoinClick }) {
+export default function MemberLookupModal({ isOpen, onClose, onJoinClick, onOpenContact }) {
+  const { siteSettings } = useSiteSettings();
+  const seasonRange = getSeasonRangeLabel();
   const [query, setQuery] = useState('');
   const [searched, setSearched] = useState(false);
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [source, setSource] = useState('static');
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (q.length < 2) return [];
-    return membersData
-      .filter(
-        (m) =>
-          m.name.toLowerCase().includes(q) ||
-          String(m.id).toLowerCase().includes(q)
-      )
-      .slice(0, 40);
-  }, [query]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const q = query.trim();
+    if (q.length < 2) {
+      setResults([]);
+      setSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSearching(true);
+    const timer = setTimeout(async () => {
+      const res = await searchMembers(q);
+      if (!cancelled) {
+        setResults(res.data || []);
+        setSource(res.source || 'static');
+        setSearching(false);
+      }
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, isOpen]);
 
   if (!isOpen) return null;
 
@@ -48,7 +68,7 @@ export default function MemberLookupModal({ isOpen, onClose, onJoinClick }) {
                 Find Your Member #
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Official Run Nova Scotia Roster ({membersData.length} Members)
+                Official Run Nova Scotia Roster {source === 'pocketbase' ? '• Live Database' : `• ${seasonRange} Roster`}
               </p>
             </div>
           </div>
@@ -96,13 +116,17 @@ export default function MemberLookupModal({ isOpen, onClose, onJoinClick }) {
               {' '}or{' '}
               <button type="button" onClick={() => { setQuery('8147'); setSearched(true); }} className="text-ocean dark:text-volt hover:underline cursor-pointer">8147</button>)
             </span>
-            <span className="font-mono text-[11px]">2026/2027 Roster</span>
+            <span className="font-mono text-[11px]">{siteSettings.activeSeasonLabel || `${seasonRange} Season`}</span>
           </div>
 
           {/* Search Results */}
           {searched && query.trim().length >= 2 && (
             <div id="member-lookup-modal-results" className="space-y-2 max-h-64 overflow-y-auto pr-1">
-              {results.length > 0 ? (
+              {searching ? (
+                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 font-athletic uppercase tracking-wider">
+                  Searching official roster...
+                </div>
+              ) : results.length > 0 ? (
                 results.map((member) => (
                   <div
                     key={`${member.id}-${member.name}`}
@@ -136,10 +160,18 @@ export default function MemberLookupModal({ isOpen, onClose, onJoinClick }) {
               <span>Can't find your number or need an update?</span>
             </div>
             <p>
-              Email Registrar <strong>{organizationContact.registrarName}</strong> at{' '}
-              <a href={`mailto:${organizationContact.registrarEmail}`} className="text-ocean dark:text-volt font-semibold hover:underline">
-                {organizationContact.registrarEmail}
-              </a>{' '}
+              Contact Registrar <strong>{siteSettings.registrarName}</strong> via our{' '}
+              <button
+                type="button"
+                onClick={() => onOpenContact?.({
+                  boardMemberName: siteSettings.registrarName,
+                  recipientLabel: `${siteSettings.registrarName} — Registrar`,
+                  contactKey: 'registrar',
+                })}
+                className="text-ocean dark:text-volt font-semibold hover:underline cursor-pointer"
+              >
+                private contact form
+              </button>{' '}
               with your full name, date of birth, and payment confirmation.
             </p>
           </div>

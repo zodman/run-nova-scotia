@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Trophy, Flag, Sparkles, Award, ArrowRight, ShieldCheck, ExternalLink, Mail } from 'lucide-react';
-import { currentSeasonStandings, organizationContact } from '../data/resourcesData';
+import { organizationContact } from '../data/resourcesData';
+import { useResources } from '../hooks/useResources';
+import { getActiveSeasonYear, getSeasonRangeLabel } from '../utils/seasonUtils';
 
 const AGE_CATEGORIES = [
   ['A', 'Under 20'], ['B', '20–24'], ['C', '25–29'], ['D', '30–34'],
@@ -24,8 +26,12 @@ const PERFORMANCE_PRIZES = [
   { category: 'Random Draw (Qualifiers)', place: 'Draw', prize: '2027 Membership + Gift Certificate' }
 ];
 
-export default function SeriesTabs({ onExploreRaces, onExplorePerformance, onJoinClick }) {
+export default function SeriesTabs({ onExploreRaces, onExplorePerformance, onJoinClick, onOpenContact }) {
+  const { currentSeasonStandings } = useResources();
   const [activeTab, setActiveTab] = useState('road-race');
+  const seasonRange = getSeasonRangeLabel();
+  const activeSeasonYear = getActiveSeasonYear();
+  const standingsSeason = currentSeasonStandings.season || String(new Date().getFullYear());
 
   const tabs = [
     { id: 'road-race', label: 'Road Race Series', icon: Flag },
@@ -115,7 +121,7 @@ export default function SeriesTabs({ onExploreRaces, onExplorePerformance, onJoi
                     onClick={onExploreRaces}
                     className="bg-volt hover:bg-[#E5D800] text-black font-athletic font-bold px-6 py-3 rounded text-sm uppercase tracking-wider flex items-center space-x-2 cursor-pointer shadow-md hover:shadow-lg transition-all"
                   >
-                    <span>Browse 2026/2027 Calendar</span>
+                    <span>Browse {seasonRange} Calendar</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   {currentSeasonStandings.roadRace.map((sheet, idx) => (
@@ -126,7 +132,7 @@ export default function SeriesTabs({ onExploreRaces, onExplorePerformance, onJoi
                       rel="noopener noreferrer"
                       className="bg-slate-100 hover:bg-slate-200 dark:bg-dark-800 dark:hover:bg-dark-750 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-dark-700 font-athletic font-semibold px-4 py-3 rounded text-xs uppercase tracking-wider inline-flex items-center space-x-1.5 transition-colors"
                     >
-                      <span>{idx === 0 ? '2026 Male Standings' : '2026 Female Standings'}</span>
+                      <span>{idx === 0 ? `${standingsSeason} Male Standings` : `${standingsSeason} Female Standings`}</span>
                       <ExternalLink className="w-3.5 h-3.5 text-ocean dark:text-volt" />
                     </a>
                   ))}
@@ -200,7 +206,7 @@ export default function SeriesTabs({ onExploreRaces, onExplorePerformance, onJoi
                         rel="noopener noreferrer"
                         className="bg-slate-100 hover:bg-slate-200 dark:bg-dark-800 dark:hover:bg-dark-750 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-dark-700 font-athletic font-semibold px-4 py-3 rounded text-xs uppercase tracking-wider inline-flex items-center space-x-1.5 transition-colors"
                       >
-                        <span>{idx === 0 ? '2026 Male Results' : '2026 Female Results'}</span>
+                        <span>{idx === 0 ? `${standingsSeason} Male Results` : `${standingsSeason} Female Results`}</span>
                         <ExternalLink className="w-3.5 h-3.5 text-ocean dark:text-volt" />
                       </a>
                     ))}
@@ -280,14 +286,19 @@ export default function SeriesTabs({ onExploreRaces, onExplorePerformance, onJoi
                     <span>Visit Youth Running Series Website</span>
                     <ExternalLink className="w-4 h-4" />
                   </a>
-                  <a
+                  <button
                     id="youth-email-btn"
-                    href={`mailto:${organizationContact.youthSeriesEmail}?subject=Run%20NS%3A%20YRS%20Inquiry`}
-                    className="inline-flex items-center space-x-2 bg-slate-100 hover:bg-slate-200 dark:bg-dark-800 dark:hover:bg-dark-750 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-dark-700 font-athletic font-semibold px-5 py-3 rounded text-sm uppercase tracking-wider transition-colors"
+                    type="button"
+                    onClick={() => onOpenContact?.({
+                      boardMemberName: 'Leah Jabbour',
+                      recipientLabel: 'Leah Jabbour — Youth Running Series Representative',
+                      contactKey: organizationContact.youthSeriesContactKey,
+                    })}
+                    className="inline-flex items-center space-x-2 bg-slate-100 hover:bg-slate-200 dark:bg-dark-800 dark:hover:bg-dark-750 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-dark-700 font-athletic font-semibold px-5 py-3 rounded text-sm uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     <Mail className="w-4 h-4 text-ocean dark:text-volt" />
-                    <span>Email YRS Volunteers</span>
-                  </a>
+                    <span>Contact YRS Representative</span>
+                  </button>
                 </div>
               </div>
 
@@ -308,7 +319,7 @@ export default function SeriesTabs({ onExploreRaces, onExplorePerformance, onJoi
                     rel="noopener noreferrer"
                     className="inline-flex items-center space-x-1.5 text-xs font-athletic uppercase font-bold text-ocean dark:text-volt hover:underline"
                   >
-                    <span>View 2026 YRS Events</span>
+                    <span>View {activeSeasonYear} YRS Events</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>

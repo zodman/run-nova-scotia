@@ -15,21 +15,29 @@ import {
   Ruler,
   FileText,
   PlusCircle,
-  Trophy
+  Trophy,
+  Users
 } from 'lucide-react';
 import {
   volunteerData,
   raceDirectorData,
-  currentSeasonStandings,
-  previousStatisticsArchive,
   yearEndCelebrationData
 } from '../data/resourcesData';
+import { isEventPending, getEventRelativeTimeCompact } from '../data/eventsData';
+import { useResources } from '../hooks/useResources';
 
 export default function ResourcesSection({
   onOpenSubmitRace,
   onOpenSeriesApp,
+  onOpenVolunteerSignup,
   onOpenContact
 }) {
+  const {
+    volunteerOpportunities,
+    raceDirectorDocuments,
+    currentSeasonStandings,
+    previousStatisticsArchive
+  } = useResources();
   const [activeTab, setActiveTab] = useState('volunteer');
   const [statsCategory, setStatsCategory] = useState('roadRace');
 
@@ -109,8 +117,9 @@ export default function ResourcesSection({
           {/* TAB 1: VOLUNTEER HUB */}
           {activeTab === 'volunteer' && (
             <div id="resources-panel-volunteer" className="space-y-8">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                <div className="lg:col-span-7 space-y-5">
+              {/* Top Header + Volunteer Points Callout */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div className="lg:col-span-7 space-y-3">
                   <div className="inline-block bg-ocean/15 dark:bg-volt/10 text-ocean dark:text-volt border border-ocean/30 dark:border-volt/40 px-3 py-1 rounded text-xs font-athletic uppercase tracking-wider font-bold">
                     Road Running Is For Everyone — And So Is Volunteering
                   </div>
@@ -118,101 +127,214 @@ export default function ResourcesSection({
                     Volunteer With Run Nova Scotia
                   </h3>
                   <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                    Run Nova Scotia is 100% volunteer-driven. Whether you're racing, recovering, or cheering from the sidelines,
-                    volunteering at races and expos keeps Nova Scotia's running community welcoming and thriving.
+                    Run Nova Scotia is 100% volunteer-driven. Pick an upcoming race-day shift below to register with our Volunteer Coordinator.
                   </p>
+                </div>
 
-                  {/* Volunteer Points Callout */}
+                <div className="lg:col-span-5">
                   <div className="bg-volt/15 dark:bg-volt/10 border border-volt/50 dark:border-volt/30 rounded-xl p-5 flex items-start space-x-3.5">
                     <Award className="w-6 h-6 text-ocean dark:text-volt shrink-0 mt-0.5" />
                     <div>
                       <h4 className="font-athletic text-sm uppercase font-bold text-slate-950 dark:text-volt">
-                        Earn Up to {volunteerData.volunteerPoints.maxPoints} Road Race Series Volunteer Points
+                        Earn Up to {volunteerData.volunteerPoints.maxPoints} Series Volunteer Points
                       </h4>
                       <p className="text-xs text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
                         {volunteerData.volunteerPoints.summary}
                       </p>
                     </div>
                   </div>
+                </div>
+              </div>
 
-                  {/* Roles & Shift Details */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                    <div className="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-750 rounded-xl p-4 space-y-2.5">
-                      <h4 className="text-xs font-athletic font-bold uppercase tracking-wider text-ocean dark:text-volt">
-                        What Volunteers Do
-                      </h4>
-                      <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
-                        {volunteerData.roles.map((r, i) => (
-                          <li key={i} className="flex items-start space-x-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-ocean dark:text-volt shrink-0 mt-0.5" />
-                            <span>{r}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-750 rounded-xl p-4 space-y-2.5">
-                      <h4 className="text-xs font-athletic font-bold uppercase tracking-wider text-ocean dark:text-volt">
-                        Shift Details
-                      </h4>
-                      <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
-                        {volunteerData.shiftDetails.map((s, i) => (
-                          <li key={i} className="flex items-start space-x-2">
-                            <Clock className="w-3.5 h-3.5 text-ocean dark:text-volt shrink-0 mt-0.5" />
-                            <span>{s}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
+              {/* Upcoming Volunteer Opportunities Grid */}
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h4 className="text-sm font-athletic font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center space-x-2">
+                    <Calendar className="w-4 h-4 text-ocean dark:text-volt" />
+                    <span>Upcoming Volunteer Opportunities ({volunteerOpportunities.length})</span>
+                  </h4>
                 </div>
 
-                {/* Right Column: Active Opportunities + Coordinator */}
-                <div className="lg:col-span-5 space-y-5">
-                  <div className="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 rounded-2xl p-6 space-y-4 shadow-sm">
-                    <span className="text-[11px] font-athletic font-bold uppercase tracking-widest text-ocean dark:text-volt">
-                      Open Opportunities
-                    </span>
-                    {volunteerData.opportunities.map((opp, idx) => (
-                      <div key={idx} className="space-y-3">
-                        <h4 className="text-lg font-athletic font-bold uppercase text-slate-900 dark:text-white">
-                          {opp.title}
-                        </h4>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center space-x-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-ocean dark:text-volt" />
-                          <span>{opp.dates}</span>
-                        </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                          {opp.description}
-                        </p>
-                        <a
-                          href={opp.signupUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full py-3 px-4 bg-volt hover:bg-[#e5d800] text-black font-athletic font-bold text-xs uppercase tracking-wider rounded-lg flex items-center justify-center space-x-2 shadow transition-colors"
-                        >
-                          <span>Open Volunteer Sign-Up Form</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      </div>
-                    ))}
-                  </div>
+                <div
+                  id="volunteer-opportunities-grid"
+                  className={`grid grid-cols-1 gap-5 ${
+                    volunteerOpportunities.length >= 3
+                      ? 'md:grid-cols-2 lg:grid-cols-3'
+                      : volunteerOpportunities.length === 2
+                        ? 'md:grid-cols-2'
+                        : ''
+                  }`}
+                >
+                  {volunteerOpportunities.map((opp, idx) => {
+                    const hasDate = Boolean(opp.isoDate);
+                    const isUpcoming = !hasDate || isEventPending(opp.isoDate);
+                    const isFilled = opp.status === 'filled';
+                    const isCompleted = opp.status === 'completed' || (hasDate && !isUpcoming);
 
-                  <div className="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-750 rounded-2xl p-5 space-y-2.5">
-                    <div className="text-xs font-athletic uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    return (
+                      <div
+                        key={opp.pbId || idx}
+                        id={`volunteer-opportunity-card-${idx + 1}`}
+                        className="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-700 hover:border-ocean/60 dark:hover:border-volt/60 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm transition-all"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span
+                              className={`px-2.5 py-0.5 rounded text-[10px] font-athletic font-bold uppercase tracking-wider ${
+                                isCompleted
+                                  ? 'bg-slate-200 dark:bg-dark-800 text-slate-500 dark:text-slate-400'
+                                  : isFilled
+                                    ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/50'
+                                    : 'bg-volt text-black'
+                              }`}
+                            >
+                              {isCompleted ? 'Completed' : isFilled ? 'Shift Filled' : hasDate ? getEventRelativeTimeCompact(opp.isoDate) : 'Open Shifts'}
+                            </span>
+
+                            {opp.spotsNeeded > 0 && !isCompleted && !isFilled && (
+                              <span className="inline-flex items-center space-x-1 text-[11px] font-mono font-semibold text-ocean dark:text-volt">
+                                <Users className="w-3.5 h-3.5" />
+                                <span>{opp.spotsNeeded} spots</span>
+                              </span>
+                            )}
+                          </div>
+
+                          <h5 className="text-lg font-athletic font-bold uppercase text-slate-900 dark:text-white leading-snug">
+                            {opp.title}
+                          </h5>
+
+                          <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                            <div className="flex items-center space-x-2">
+                              <Calendar className="w-3.5 h-3.5 text-ocean dark:text-volt shrink-0" />
+                              <span className="font-medium">{opp.dates}</span>
+                            </div>
+                            {opp.shiftTime && (
+                              <div className="flex items-center space-x-2">
+                                <Clock className="w-3.5 h-3.5 text-ocean dark:text-volt shrink-0" />
+                                <span>{opp.shiftTime}</span>
+                              </div>
+                            )}
+                            {opp.location && (
+                              <div className="flex items-center space-x-2">
+                                <MapPin className="w-3.5 h-3.5 text-ocean dark:text-volt shrink-0" />
+                                <span>{opp.location}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {opp.rolesSummary && (
+                            <div className="text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-dark-850 border border-slate-200 dark:border-dark-750 text-slate-700 dark:text-slate-300">
+                              <strong>Roles:</strong> {opp.rolesSummary}
+                            </div>
+                          )}
+
+                          {opp.description && (
+                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                              {opp.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 dark:border-dark-800">
+                          {isCompleted || isFilled ? (
+                            <div className="w-full py-2.5 px-4 bg-slate-100 dark:bg-dark-800 text-slate-500 dark:text-slate-400 font-athletic font-bold text-xs uppercase tracking-wider rounded-lg text-center">
+                              {isFilled ? 'All Shifts Filled — Thank You!' : 'Event Concluded'}
+                            </div>
+                          ) : onOpenVolunteerSignup ? (
+                            <button
+                              type="button"
+                              onClick={() => onOpenVolunteerSignup(opp.title)}
+                              className="w-full py-2.5 px-4 bg-volt hover:bg-[#e5d800] text-black font-athletic font-bold text-xs uppercase tracking-wider rounded-lg flex items-center justify-center space-x-2 shadow cursor-pointer transition-colors"
+                            >
+                              <span>Sign Up for This Shift</span>
+                              <HeartHandshake className="w-3.5 h-3.5" />
+                            </button>
+                          ) : opp.signupUrl ? (
+                            <a
+                              href={opp.signupUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-full py-2.5 px-4 bg-volt hover:bg-[#e5d800] text-black font-athletic font-bold text-xs uppercase tracking-wider rounded-lg flex items-center justify-center space-x-2 shadow transition-colors"
+                            >
+                              <span>Sign Up for This Shift</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => onOpenContact?.({
+                                boardMemberId: opp.coordinatorId || '',
+                                boardMemberName: opp.coordinatorName || volunteerData.coordinatorName,
+                                recipientLabel: `${opp.coordinatorName || volunteerData.coordinatorName} — ${opp.coordinatorRole || volunteerData.coordinatorRole}`,
+                                contactKey: opp.contactKey || volunteerData.contactKey,
+                              })}
+                              className="w-full py-2.5 px-4 bg-volt hover:bg-[#e5d800] text-black font-athletic font-bold text-xs uppercase tracking-wider rounded-lg flex items-center justify-center space-x-2 shadow cursor-pointer transition-colors"
+                            >
+                              <span>Contact Volunteer Coordinator</span>
+                              <Mail className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Roles, Shift Details & Coordinator Row */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div className="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-750 rounded-xl p-5 space-y-2.5">
+                  <h4 className="text-xs font-athletic font-bold uppercase tracking-wider text-ocean dark:text-volt">
+                    What Volunteers Do
+                  </h4>
+                  <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    {volunteerData.roles.map((r, i) => (
+                      <li key={i} className="flex items-start space-x-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-ocean dark:text-volt shrink-0 mt-0.5" />
+                        <span>{r}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-750 rounded-xl p-5 space-y-2.5">
+                  <h4 className="text-xs font-athletic font-bold uppercase tracking-wider text-ocean dark:text-volt">
+                    Shift Details
+                  </h4>
+                  <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    {volunteerData.shiftDetails.map((s, i) => (
+                      <li key={i} className="flex items-start space-x-2">
+                        <Clock className="w-3.5 h-3.5 text-ocean dark:text-volt shrink-0 mt-0.5" />
+                        <span>{s}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-750 rounded-xl p-5 flex flex-col justify-between gap-3">
+                  <div className="space-y-2">
+                    <div className="text-xs font-athletic font-bold uppercase tracking-wider text-ocean dark:text-volt">
                       Volunteer Coordinator
                     </div>
-                    <div className="text-base font-athletic font-bold uppercase text-slate-900 dark:text-white">
+                    <div className="text-lg font-athletic font-bold uppercase text-slate-900 dark:text-white">
                       {volunteerData.coordinatorName}
                     </div>
-                    <a
-                      href={`mailto:${volunteerData.coordinatorEmail}`}
-                      className="inline-flex items-center space-x-2 text-xs text-ocean dark:text-volt hover:underline font-medium"
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                      <span>{volunteerData.coordinatorEmail}</span>
-                    </a>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Have a group, want to help at an upcoming race, or have questions about volunteer points?
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenContact?.({
+                      boardMemberName: volunteerData.coordinatorName,
+                      recipientLabel: `${volunteerData.coordinatorName} — ${volunteerData.coordinatorRole}`,
+                      contactKey: volunteerData.contactKey,
+                    })}
+                    className="inline-flex items-center space-x-2 text-xs text-ocean dark:text-volt hover:underline font-athletic font-bold uppercase tracking-wider cursor-pointer"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>Message {volunteerData.coordinatorName}</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -261,7 +383,7 @@ export default function ResourcesSection({
                   <span>Official Race Director Downloads</span>
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {raceDirectorData.documents.map((doc, idx) => (
+                  {raceDirectorDocuments.map((doc, idx) => (
                     <a
                       key={idx}
                       href={doc.url}
@@ -303,9 +425,18 @@ export default function ResourcesSection({
                           <div className="font-semibold text-slate-900 dark:text-white">{c.name}</div>
                           <div className="text-slate-500 dark:text-slate-400">{c.role} • {c.org}</div>
                         </div>
-                        <a href={`mailto:${c.email}`} className="text-ocean dark:text-volt hover:underline font-mono text-[11px] shrink-0">
-                          {c.email}
-                        </a>
+                        <button
+                          type="button"
+                          onClick={() => onOpenContact?.({
+                            boardMemberName: c.boardMemberName || '',
+                            recipientLabel: `${c.name} — ${c.role} (${c.org})`,
+                            contactKey: c.contactKey || 'general',
+                          })}
+                          className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-ocean/10 hover:bg-ocean/20 dark:bg-volt/10 dark:hover:bg-volt/20 text-ocean dark:text-volt font-athletic font-bold uppercase text-[11px] shrink-0 cursor-pointer transition-colors"
+                        >
+                          <Mail className="w-3 h-3" />
+                          <span>Contact</span>
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -334,9 +465,18 @@ export default function ResourcesSection({
                           <div className="font-semibold text-slate-900 dark:text-white">{m.name}</div>
                           <div className="text-slate-500 dark:text-slate-400">{m.area}</div>
                         </div>
-                        <a href={`mailto:${m.email}`} className="text-ocean dark:text-volt hover:underline font-mono text-[11px] shrink-0">
-                          {m.email}
-                        </a>
+                        <button
+                          type="button"
+                          onClick={() => onOpenContact?.({
+                            boardMemberName: m.boardMemberName || '',
+                            recipientLabel: `${m.name} — Certified Course Measurer`,
+                            contactKey: m.contactKey || 'course_measurement',
+                          })}
+                          className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-ocean/10 hover:bg-ocean/20 dark:bg-volt/10 dark:hover:bg-volt/20 text-ocean dark:text-volt font-athletic font-bold uppercase text-[11px] shrink-0 cursor-pointer transition-colors"
+                        >
+                          <Mail className="w-3 h-3" />
+                          <span>Request</span>
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -576,11 +716,20 @@ export default function ResourcesSection({
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
 
-                    <div className="pt-2 border-t border-slate-200 dark:border-dark-800 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                    <div className="pt-2 border-t border-slate-200 dark:border-dark-800 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
                       <span>Questions? Contact {yearEndCelebrationData.contactName}</span>
-                      <a href={`mailto:${yearEndCelebrationData.contactEmail}`} className="text-ocean dark:text-volt hover:underline font-mono text-[11px]">
-                        {yearEndCelebrationData.contactEmail}
-                      </a>
+                      <button
+                        type="button"
+                        onClick={() => onOpenContact?.({
+                          boardMemberName: yearEndCelebrationData.contactBoardMemberName,
+                          recipientLabel: `${yearEndCelebrationData.contactName} — Year-End Celebration`,
+                          contactKey: yearEndCelebrationData.contactKey || 'year_end_celebration',
+                        })}
+                        className="inline-flex items-center space-x-1 text-ocean dark:text-volt hover:underline font-athletic font-bold uppercase text-[11px] cursor-pointer"
+                      >
+                        <Mail className="w-3 h-3" />
+                        <span>Send Message</span>
+                      </button>
                     </div>
                   </div>
                 </div>

@@ -25,7 +25,14 @@ export default function App() {
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [isMemberLookupOpen, setIsMemberLookupOpen] = useState(false);
-  const [submissionModalMode, setSubmissionModalMode] = useState(null); // 'submit-race' | 'series-application' | 'contact' | null
+  const [submissionModalMode, setSubmissionModalMode] = useState(null); // 'submit-race' | 'series-application' | 'volunteer-signup' | 'contact' | null
+  const [preselectedVolunteerEvent, setPreselectedVolunteerEvent] = useState('');
+  const [contactTarget, setContactTarget] = useState(null);
+
+  const handleOpenContact = (target = null) => {
+    setContactTarget(target);
+    setSubmissionModalMode('contact');
+  };
 
   // Theme state: default to 'dark', or retrieve saved choice
   const [theme, setTheme] = useState(() => {
@@ -87,7 +94,7 @@ export default function App() {
         onOpenMemberLookup={() => setIsMemberLookupOpen(true)}
         onOpenSubmitRace={() => setSubmissionModalMode('submit-race')}
         onOpenSeriesApp={() => setSubmissionModalMode('series-application')}
-        onOpenContact={() => setSubmissionModalMode('contact')}
+        onOpenContact={() => handleOpenContact()}
       />
 
       {/* Main Content Area */}
@@ -115,6 +122,7 @@ export default function App() {
           onExploreRaces={handleScrollToEvents}
           onExplorePerformance={handleExplorePerformance}
           onJoinClick={() => handleOpenJoinModal()}
+          onOpenContact={handleOpenContact}
         />
 
         {/* 2026/2027 Interactive Race Calendar & Filter */}
@@ -134,7 +142,7 @@ export default function App() {
 
         {/* Run Clubs, 2027 Board, Life Members & Running Organizations */}
         <Suspense fallback={<div className="py-16 text-center text-slate-400 font-athletic tracking-widest text-sm uppercase">Loading Community...</div>}>
-          <CommunitySection />
+          <CommunitySection onOpenContact={handleOpenContact} />
         </Suspense>
 
         {/* Volunteer Hub, Race Directors, 2001–2026 Standings Archive & Year-End Celebration */}
@@ -142,7 +150,11 @@ export default function App() {
           <ResourcesSection
             onOpenSubmitRace={() => setSubmissionModalMode('submit-race')}
             onOpenSeriesApp={() => setSubmissionModalMode('series-application')}
-            onOpenContact={() => setSubmissionModalMode('contact')}
+            onOpenVolunteerSignup={(eventTitle = '') => {
+              setPreselectedVolunteerEvent(eventTitle);
+              setSubmissionModalMode('volunteer-signup');
+            }}
+            onOpenContact={handleOpenContact}
           />
         </Suspense>
 
@@ -154,6 +166,7 @@ export default function App() {
         {/* Call to Action Banner */}
         <CtaBanner
           onJoinClick={() => handleOpenJoinModal()}
+          onOpenContact={handleOpenContact}
         />
       </main>
 
@@ -163,7 +176,7 @@ export default function App() {
         onOpenMemberLookup={() => setIsMemberLookupOpen(true)}
         onOpenSubmitRace={() => setSubmissionModalMode('submit-race')}
         onOpenSeriesApp={() => setSubmissionModalMode('series-application')}
-        onOpenContact={() => setSubmissionModalMode('contact')}
+        onOpenContact={() => handleOpenContact()}
       />
 
       {/* Interactive Modals (Code-Split / Loaded on Demand) */}
@@ -184,6 +197,11 @@ export default function App() {
               setIsJoinModalOpen(false);
               setSelectedPlan(null);
             }}
+            onOpenContact={(target) => {
+              setIsJoinModalOpen(false);
+              setSelectedPlan(null);
+              handleOpenContact(target);
+            }}
           />
         )}
 
@@ -192,13 +210,24 @@ export default function App() {
             isOpen={isMemberLookupOpen}
             onClose={() => setIsMemberLookupOpen(false)}
             onJoinClick={() => handleOpenJoinModal()}
+            onOpenContact={(target) => {
+              setIsMemberLookupOpen(false);
+              handleOpenContact(target);
+            }}
           />
         )}
 
         {submissionModalMode && (
           <SubmissionModals
+            key={`${submissionModalMode}-${preselectedVolunteerEvent}-${contactTarget?.contactKey || ''}-${contactTarget?.boardMemberName || ''}`}
             mode={submissionModalMode}
-            onClose={() => setSubmissionModalMode(null)}
+            preselectedVolunteerEvent={preselectedVolunteerEvent}
+            contactTarget={contactTarget}
+            onClose={() => {
+              setSubmissionModalMode(null);
+              setPreselectedVolunteerEvent('');
+              setContactTarget(null);
+            }}
             onSwitchMode={(nextMode) => setSubmissionModalMode(nextMode)}
           />
         )}

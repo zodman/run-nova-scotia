@@ -3,10 +3,13 @@ import { ChevronRight, Calendar, Award, ShieldCheck, Flame, ArrowUpRight, MapPin
 import { isEventPending, getEventDaysDelta, getEventRelativeTime, addUtmParams } from '../data/eventsData';
 import { useEvents } from '../hooks/useEvents';
 import { useSiteSettings } from '../hooks/useSiteSettings';
+import { getCurrentYear, getActiveSeasonYear } from '../utils/seasonUtils';
 
 export default function HeroBanner({ onExploreRaces, onJoinClick, onSelectEvent }) {
   const { events: eventsData } = useEvents();
   const { siteSettings } = useSiteSettings();
+  const currentYear = getCurrentYear();
+  const activeSeasonYear = getActiveSeasonYear();
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -138,7 +141,7 @@ export default function HeroBanner({ onExploreRaces, onJoinClick, onSelectEvent 
                 onClick={onExploreRaces}
                 className="group relative inline-flex items-center space-x-3 bg-volt hover:bg-[#e5d800] text-black font-athletic text-lg font-bold uppercase tracking-wider px-8 py-4 rounded transition-all duration-300 shadow-[0_0_25px_rgba(254,240,0,0.35)] hover:shadow-[0_0_40px_rgba(254,240,0,0.6)] transform hover:-translate-y-1 cursor-pointer"
               >
-                <span>Explore 2026 Races</span>
+                <span>Explore {activeSeasonYear} Races</span>
                 <ChevronRight className="w-5 h-5 group-hover:translate-x-1.5 transition-transform" />
               </button>
 
@@ -290,7 +293,7 @@ export default function HeroBanner({ onExploreRaces, onJoinClick, onSelectEvent 
                   40
                 </div>
                 <div className="text-xs text-slate-600 dark:text-slate-300">
-                  <p className="font-medium text-slate-900 dark:text-white">1983 – 2026 &amp; Beyond</p>
+                  <p className="font-medium text-slate-900 dark:text-white">1983 – {currentYear} &amp; Beyond</p>
                   <p className="text-slate-500 dark:text-slate-400">Celebrating four decades on the road</p>
                 </div>
               </div>

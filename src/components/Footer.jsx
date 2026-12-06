@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, MapPin, ShieldCheck, Send, ExternalLink } from 'lucide-react';
 import { organizationContact } from '../data/resourcesData';
+import { subscribeNewsletter } from '../services/rnsApi';
 
 export default function Footer({
   onJoinClick,
@@ -11,13 +12,24 @@ export default function Footer({
 }) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [subscribeNote, setSubscribeNote] = useState('');
 
-  const handleSubscribe = (e) => {
+  const handleSubscribe = async (e) => {
     e.preventDefault();
-    if (email.trim()) {
-      setSubscribed(true);
-      setEmail('');
-    }
+    if (!email.trim()) return;
+    setSubmitting(true);
+    const res = await subscribeNewsletter(email.trim());
+    setSubmitting(false);
+    setSubscribeNote(
+      res.alreadySubscribed
+        ? 'You are already subscribed to Run Nova Scotia updates!'
+        : res.saved
+          ? 'Thank you! Your email is saved to Run Nova Scotia updates.'
+          : 'Thanks! Official member newsletters are sent to registered Run NS members.'
+    );
+    setSubscribed(true);
+    setEmail('');
   };
 
   return (
@@ -123,7 +135,7 @@ export default function Footer({
             {subscribed ? (
               <div id="footer-newsletter-success" className="p-3 bg-dark-850 border border-volt/40 rounded-lg text-xs text-volt font-medium flex items-center space-x-2">
                 <ShieldCheck className="w-4 h-4 text-volt flex-shrink-0" />
-                <span>Thanks! Note: official member newsletters are sent to registered Run NS members.</span>
+                <span>{subscribeNote}</span>
               </div>
             ) : (
               <form id="footer-newsletter-form" onSubmit={handleSubscribe} className="relative mt-2">
@@ -139,7 +151,8 @@ export default function Footer({
                 <button
                   id="footer-newsletter-submit-btn"
                   type="submit"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-volt hover:bg-[#e5d800] text-black flex items-center justify-center transition-colors shadow cursor-pointer"
+                  disabled={submitting}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-volt hover:bg-[#e5d800] disabled:opacity-60 text-black flex items-center justify-center transition-colors shadow cursor-pointer"
                   aria-label="Subscribe"
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -150,9 +163,14 @@ export default function Footer({
             <div id="footer-contact-info" className="pt-2 space-y-1.5 text-xs text-slate-400">
               <div className="flex items-center space-x-2">
                 <Mail className="w-3.5 h-3.5 text-volt shrink-0" />
-                <a id="footer-contact-email" href={`mailto:${organizationContact.generalEmail}`} className="hover:text-white transition-colors">
-                  {organizationContact.generalEmail}
-                </a>
+                <button
+                  id="footer-contact-email"
+                  type="button"
+                  onClick={() => onOpenContact?.()}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Send Us a Message
+                </button>
               </div>
               <div className="flex items-center space-x-2">
                 <MapPin className="w-3.5 h-3.5 text-volt shrink-0" />

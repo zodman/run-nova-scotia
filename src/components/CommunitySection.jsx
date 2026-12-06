@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Users, MapPin, Calendar, ShieldCheck, Mail, ArrowRight, ExternalLink, Search, Clock, Phone, X, Filter, ChevronLeft, ChevronRight, Globe } from 'lucide-react';
 import { useCommunity } from '../hooks/useCommunity';
-import { runningOrganizationsData } from '../data/resourcesData';
+import { useResources } from '../hooks/useResources';
 
-export default function CommunitySection() {
+export default function CommunitySection({ onOpenContact }) {
   const { clubs: runClubsData, boardMembers: boardMembersData, lifeMembers } = useCommunity();
+  const { runningOrganizations: runningOrganizationsData } = useResources();
   const [activeTab, setActiveTab] = useState('clubs');
   const [selectedRegion, setSelectedRegion] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -328,14 +329,12 @@ export default function CommunitySection() {
                           <a
                             id={`club-link-${club.id || startIndex + idx + 1}`}
                             href={club.website}
-                            target={club.linkType === 'email' || club.linkType === 'phone' ? undefined : "_blank"}
-                            rel={club.linkType === 'email' || club.linkType === 'phone' ? undefined : "noopener noreferrer"}
+                            target={club.linkType === 'phone' ? undefined : "_blank"}
+                            rel={club.linkType === 'phone' ? undefined : "noopener noreferrer"}
                             className="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-dark-750 hover:bg-volt hover:text-black dark:hover:bg-volt dark:hover:text-black text-slate-800 dark:text-slate-200 font-athletic text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between group/btn cursor-pointer shadow-xs"
                           >
                             <span className="flex items-center gap-2 truncate">
-                              {club.linkType === 'email' ? (
-                                <Mail className="w-3.5 h-3.5 shrink-0" />
-                              ) : club.linkType === 'phone' ? (
+                              {club.linkType === 'phone' ? (
                                 <Phone className="w-3.5 h-3.5 shrink-0" />
                               ) : (
                                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -345,9 +344,21 @@ export default function CommunitySection() {
                             <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover/btn:translate-x-1 transition-transform shrink-0" />
                           </a>
                         ) : (
-                          <div className="text-xs text-slate-400 italic text-center py-2">
-                            Contact via Run Nova Scotia
-                          </div>
+                          <button
+                            id={`club-link-${club.id || startIndex + idx + 1}`}
+                            type="button"
+                            onClick={() => onOpenContact?.({
+                              recipientLabel: `${club.name} — Run Club Inquiry`,
+                              contactKey: 'general',
+                            })}
+                            className="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-dark-750 hover:bg-volt hover:text-black dark:hover:bg-volt dark:hover:text-black text-slate-800 dark:text-slate-200 font-athletic text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between group/btn cursor-pointer shadow-xs"
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <Mail className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{club.contact || 'Contact via Run Nova Scotia'}</span>
+                            </span>
+                            <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover/btn:translate-x-1 transition-transform shrink-0" />
+                          </button>
                         )}
                       </div>
                     </div>
@@ -445,13 +456,17 @@ export default function CommunitySection() {
                   Run Nova Scotia offers series partnerships, liability insurance guidance, and event calendar promotion for local groups.
                 </p>
               </div>
-              <a 
+              <button
                 id="community-club-partner-btn"
-                href="#contact"
+                type="button"
+                onClick={() => onOpenContact?.({
+                  recipientLabel: 'Run Nova Scotia — Club Partnership Inquiry',
+                  contactKey: 'general',
+                })}
                 className="px-5 py-2.5 bg-volt hover:bg-[#e5d800] text-black text-xs font-athletic font-bold uppercase tracking-wider rounded transition-colors whitespace-nowrap shadow cursor-pointer"
               >
                 Connect With Run NS
-              </a>
+              </button>
             </div>
           </div>
         )}
@@ -459,13 +474,30 @@ export default function CommunitySection() {
         {/* View 2: Management Board (2027 Official Volunteer Board) */}
         {activeTab === 'board' && (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-dark-850 border border-slate-200 dark:border-dark-750 rounded-2xl p-6 text-center max-w-3xl mx-auto">
-              <span className="text-xs uppercase font-athletic font-bold text-ocean dark:text-volt tracking-widest">
-                2027 Volunteer Board of Directors
+            <div className="bg-white dark:bg-dark-850 border border-slate-200 dark:border-dark-750 rounded-2xl p-6 text-center max-w-3xl mx-auto space-y-2">
+              <span className="text-xs uppercase font-athletic font-bold text-ocean dark:text-volt tracking-widest block">
+                2027 Volunteer Management Board
               </span>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5">
-                Run Nova Scotia is managed by a volunteer board made up of members, elected by members, meeting monthly across the province.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                Run Nova Scotia is managed by a volunteer board elected by members at the Annual General Meeting.
               </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-ocean/10 dark:bg-volt/10 border border-ocean/25 dark:border-volt/30 text-xs text-slate-800 dark:text-slate-200 font-medium">
+                  <Calendar className="w-3.5 h-3.5 text-ocean dark:text-volt shrink-0" />
+                  <span>Meetings: Second Monday of every month at 6:00 PM on Zoom — all Run NS members welcome!</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenContact?.({
+                    recipientLabel: 'Run Nova Scotia — General Inquiry (Admin)',
+                    contactKey: 'general',
+                  })}
+                  className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-volt hover:bg-[#e5d800] text-black text-xs font-athletic font-bold uppercase tracking-wider cursor-pointer shadow-xs transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>General Board Inquiry</span>
+                </button>
+              </div>
             </div>
             <div id="community-board-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {boardMembersData.map((member, idx) => {
@@ -499,15 +531,21 @@ export default function CommunitySection() {
                         {member.bio}
                       </p>
                     </div>
-                    {member.email && (
+                    {Array.isArray(member.contactKeys) && member.contactKeys.length > 0 && (
                       <div className="pt-3 border-t border-slate-100 dark:border-dark-750">
-                        <a
-                          href={`mailto:${member.email}`}
-                          className="inline-flex items-center space-x-1.5 text-xs font-mono text-ocean dark:text-volt hover:underline"
+                        <button
+                          type="button"
+                          onClick={() => onOpenContact?.({
+                            boardMemberId: member.pbId || '',
+                            boardMemberName: member.name,
+                            recipientLabel: `${member.name} — ${member.role}`,
+                            contactKey: member.contactKeys[0],
+                          })}
+                          className="inline-flex items-center space-x-1.5 text-xs font-athletic font-bold uppercase tracking-wider text-ocean dark:text-volt hover:underline cursor-pointer"
                         >
                           <Mail className="w-3.5 h-3.5" />
-                          <span>{member.email}</span>
-                        </a>
+                          <span>Contact {member.name.split(' ')[0]}</span>
+                        </button>
                       </div>
                     )}
                   </div>

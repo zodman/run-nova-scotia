@@ -1,7 +1,8 @@
 import { CheckCircle2, FileText, Download } from 'lucide-react';
-import { governanceDocuments } from '../data/resourcesData';
+import { useResources } from '../hooks/useResources';
 
 export default function AboutSection({ onJoinClick }) {
+  const { governanceDocuments } = useResources();
   const pillars = [
     {
       title: "Inclusive to All Ages & Abilities",

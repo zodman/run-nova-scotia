@@ -84,7 +84,7 @@ describe('rnsApi normalizers & fallback behavior', () => {
 
   it('normalizes run clubs, board members, and life members from PocketBase', async () => {
     vi.spyOn(pb, 'collection').mockImplementation((name) => {
-      if (name === 'run_clubs') {
+      if (name === 'community_clubs') {
         return {
           getFullList: vi.fn().mockResolvedValue([
             {
@@ -106,7 +106,7 @@ describe('rnsApi normalizers & fallback behavior', () => {
           ]),
         };
       }
-      if (name === 'board_members') {
+      if (name === 'community_board') {
         return {
           getFullList: vi.fn().mockResolvedValue([
             {
@@ -122,7 +122,7 @@ describe('rnsApi normalizers & fallback behavior', () => {
         };
       }
       return {
-        getFullList: vi.fn().mockResolvedValue([{ id: 'lm1', name: 'Dr. John Hayward' }]),
+        getFullList: vi.fn().mockResolvedValue([{ id: 'lm1', entry_type: 'life_member', name: 'Dr. John Hayward' }]),
       };
     });
 
@@ -182,9 +182,12 @@ describe('rnsApi normalizers & fallback behavior', () => {
         };
       }
       return {
-        getFullList: vi.fn().mockResolvedValue([
-          { id: 'mb1', title: 'Tech Shirt', description: 'Annual shirt', icon_name: 'Shirt' },
-        ]),
+        getFirstListItem: vi.fn().mockResolvedValue({
+          key: 'default',
+          membership_benefits: [
+            { title: 'Tech Shirt', desc: 'Annual shirt', icon: 'Shirt' },
+          ],
+        }),
       };
     });
 
